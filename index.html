@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hook & Hue">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F2F4F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111614" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>body{margin:0;font-size:14px}[hidden]{display:none!important}</style>
+<title>Hook & Hue</title>
+<meta name="claude:search" content="A crochet blanket planner. Roll a random colour, stitch and row count from a colour palette, count rows as you crochet, and watch a striped blanket preview build up. Includes stitch and border guides, custom palettes and stitches, yarn estimates and automatic saving. Also called a chaos blanket generator.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: slim sticky header, four-tab bottom bar, one working screen per tab.
+   Make tab is two columns (roll | live preview) from 900px up. */
+:root{
+  --accent-base:#1F7A74;
+  --accent:var(--accent-base);
+  --on-accent:#fff;
+  --bg:#F2F4F1; --surface:#FFFFFF; --surface2:#E8ECE6; --ink:#1B211E; --muted:#636E67; --line:#DCE2DB;
+  --accent-soft:color-mix(in srgb,var(--accent) 12%,var(--surface));
+  --tip-bg:#F1F0DC; --tip-ink:#4A4720;
+  --good:#2E7D4F; --good-soft:#DCEFE2; --bad:#B03A2E; --warn-soft:#F6EAD0; --warn-ink:#7A5418;
+  --shadow:0 1px 2px rgba(20,30,25,.06),0 6px 20px rgba(20,30,25,.06);
+  --scrim:rgba(14,20,17,.45);
+  --f-display:"Bricolage Grotesque","Figtree",system-ui,sans-serif;
+  --f-body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --accent:color-mix(in srgb,var(--accent-base) 55%,#fff); --on-accent:#0E1411;
+  --bg:#111614; --surface:#1A211E; --surface2:#242D29; --ink:#E8EEE9; --muted:#97A39B; --line:#2B3530;
+  --tip-bg:#2A2D1B; --tip-ink:#D9DCB6; --good:#6FC48E; --good-soft:#1D3326; --bad:#E58B80; --warn-soft:#3A2F17; --warn-ink:#E8C98B;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); --scrim:rgba(0,0,0,.6); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --accent:color-mix(in srgb,var(--accent-base) 55%,#fff); --on-accent:#0E1411;
+  --bg:#111614; --surface:#1A211E; --surface2:#242D29; --ink:#E8EEE9; --muted:#97A39B; --line:#2B3530;
+  --tip-bg:#2A2D1B; --tip-ink:#D9DCB6; --good:#6FC48E; --good-soft:#1D3326; --bad:#E58B80; --warn-soft:#3A2F17; --warn-ink:#E8C98B;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); --scrim:rgba(0,0,0,.6); color-scheme:dark}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{touch-action:manipulation;overscroll-behavior-y:none}
+button,nav,header{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--f-body);-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;text-align:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+svg{display:block}
+.wrap{max-width:1040px;margin:0 auto}
+.muted{color:var(--muted)}
+.sm{font-size:13.5px}.xs{font-size:12.5px}
+
+/* header */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+header .wrap{display:flex;align-items:center;gap:8px}
+.proj{display:flex;align-items:center;gap:8px;min-width:0;flex:1;padding:6px 8px 6px 4px;border-radius:12px}
+.proj:hover{background:var(--surface2)}
+.logo{flex:none;width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+.logo svg{width:20px;height:20px}
+.proj-t{min-width:0}
+.proj-n{font-family:var(--f-display);font-weight:700;font-size:18px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+.proj-s{font-size:12.5px;color:var(--muted)}
+.chip-save{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+.chip-save svg{width:16px;height:16px}
+.chip-save.ok{color:var(--good)}.chip-save.fail{color:var(--bad);background:var(--warn-soft)}
+.ibtn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink)}
+.ibtn:hover{background:var(--surface2)}
+.ibtn svg{width:21px;height:21px}
+@media (max-width:420px){.chip-save span{display:none}.chip-save{padding:0 10px}}
+
+main{padding-block:6px calc(var(--safe-b) + 104px)}
+.view{display:none}.view.on{display:block}
+.sec-h{font-family:var(--f-display);font-weight:700;font-size:20px;margin:26px 2px 10px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.sec-h small{font:500 13px var(--f-body);color:var(--muted)}
+.sec-h:first-child{margin-top:12px}
+
+/* cards & buttons */
+.card{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.card+.card{margin-top:12px}
+.pad{padding:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;background:var(--surface2);font-weight:600;font-size:15.5px}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.pri{background:var(--accent);color:var(--on-accent)}
+.btn.ink{background:var(--ink);color:var(--bg)}
+.btn.full{width:100%}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px;border-radius:11px}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.ready{background:var(--good);color:#fff;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 45%,transparent)}50%{box-shadow:0 0 0 8px transparent}}
+.row{display:flex;gap:10px;align-items:center}
+.row.wrap-r{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.link{color:var(--accent);font-weight:600;font-size:14.5px;padding:10px 4px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 1px 8px;margin:0 -1px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;font-weight:500;color:var(--muted);min-height:38px}
+.chip.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.chip.soft.on{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.flow{display:flex;flex-wrap:wrap;gap:7px}
+.flow .chip{padding:6px 12px;font-size:13.5px;min-height:34px}
+.seg{display:flex;background:var(--surface2);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;padding:9px 6px;border-radius:9px;font-weight:600;font-size:14px;color:var(--muted);text-align:center}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tip{background:var(--tip-bg);color:var(--tip-ink);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
+.tip b{font-weight:700}
+.banner{background:var(--good-soft);color:var(--good);border-radius:12px;padding:10px 12px;font-weight:600;font-size:14.5px;text-align:center}
+.empty{text-align:center;color:var(--muted);padding:44px 20px;font-size:15px;line-height:1.5}
+.abbr{display:inline-block;font-weight:600;color:var(--ink);background:var(--surface2);border-radius:6px;padding:1px 7px;margin-right:6px;font-size:12.5px}
+.toggle{display:flex;align-items:center;gap:12px;padding:13px 16px;width:100%;font-size:15px}
+.toggle .sw{margin-left:auto;width:46px;height:28px;border-radius:14px;background:var(--surface2);box-shadow:inset 0 0 0 1px var(--line);position:relative;transition:.2s;flex:none}
+.toggle .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.toggle.on .sw{background:var(--good);box-shadow:none}.toggle.on .sw::after{left:21px}
+.sep{border-top:1px solid var(--line)}
+
+/* dots */
+.dot{width:36px;height:36px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);position:relative;background:var(--c)}
+.dot.sm2{width:22px;height:22px}
+.dots{display:flex;flex-wrap:wrap;gap:10px}
+button.dot.out{opacity:.35}
+button.dot.out::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2.5px;background:var(--bad);transform:translateX(-50%) rotate(45deg);border-radius:2px}
+button.dot.sel{box-shadow:0 0 0 3px var(--surface),0 0 0 5.5px var(--ink)}
+.strip{display:flex;height:64px;border-radius:12px;overflow:hidden}
+.strip span{flex:1}
+.strip.sm3{height:40px;border-radius:9px}
+
+/* make */
+.make-grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.make-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:20px;align-items:start}.make-grid .sticky{position:sticky;top:calc(env(safe-area-inset-top,0px) + 72px)}}
+.make-grid>div>.card+.card,.make-grid .card{margin-top:0}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.palbar{padding:14px 16px}
+.palbar-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.palbar-n{font-weight:700;font-size:15.5px}
+.next-l{font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:1fr 1.45fr 1fr;gap:10px;margin-top:10px}
+.tile{border-radius:16px;background:var(--surface2);padding:38px 8px 12px;text-align:center;position:relative;min-height:134px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
+.tile.locked{box-shadow:inset 0 0 0 2px var(--accent)}
+.tile .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.tile .big{font-family:var(--f-display);font-weight:700;font-size:42px;line-height:1}
+.tile .mid{font-weight:700;font-size:15.5px;line-height:1.2;overflow-wrap:anywhere}
+.tile .ball{width:58px;height:58px;border-radius:50%;box-shadow:inset -6px -8px 0 rgba(0,0,0,.1),inset 0 0 0 1px rgba(0,0,0,.12)}
+.tile .small{font-size:12.5px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.tile .tb{position:absolute;top:4px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.tile .tb svg{width:16px;height:16px}
+.tile .tb:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.tile .tb.l{left:4px}.tile .tb.r{right:4px}
+.tile .tb.on{color:var(--accent)}
+.tile.pop{animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(.93);opacity:.4}100%{transform:none;opacity:1}}
+.counter{display:flex;gap:10px;margin-top:12px}
+.cnt-minus{width:56px;border-radius:16px;background:var(--surface2);font-size:28px;font-weight:500;color:var(--muted);flex:none;text-align:center}
+.cnt-minus[disabled]{opacity:.4}
+.cnt-main{flex:1;border-radius:16px;background:var(--ink);color:var(--bg);padding:16px;text-align:left;min-height:84px}
+.cnt-main:active{transform:scale(.985)}
+.cnt-big{font-family:var(--f-display);font-weight:700;font-size:28px;line-height:1.1;display:flex;align-items:center;gap:8px}
+.cnt-big span{font-size:19px;opacity:.65;font-weight:600}
+.cnt-big svg{width:26px;height:26px}
+.cnt-sub{font-size:13px;opacity:.75;margin-top:3px}
+.cnt-bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--bg) 25%,transparent);margin-top:11px;overflow:hidden}
+.cnt-bar i{display:block;height:100%;background:#F2C14E;border-radius:3px;transition:width .3s}
+.counter.full .cnt-main{background:var(--good);color:#fff}.counter.full .cnt-bar i{background:#fff}
+.rowins{margin-top:12px;background:var(--accent-soft);border-radius:12px;padding:11px 13px;font-size:14.5px;line-height:1.5}
+.howto{margin-top:10px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
+.bigroll{width:100%;min-height:58px;border-radius:16px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 30%,transparent)}
+.bigroll svg{width:23px;height:23px}
+.welcome{padding:16px;display:flex;flex-direction:column;gap:6px}
+.welcome h3{font-size:18px}
+.welcome ol{margin:4px 0 6px;padding-left:20px;font-size:14.5px;display:flex;flex-direction:column;gap:3px}
+
+/* stitch / border accordion */
+.acc .head{display:flex;align-items:center;gap:14px;padding:13px 16px;width:100%}
+.sym{flex:none;width:50px;height:50px;border-radius:14px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.sym svg{width:33px;height:33px}
+.sym.mini{width:30px;height:30px;border-radius:9px}.sym.mini svg{width:20px;height:20px}
+.acc .nm{font-weight:700;font-size:16.5px}
+.acc .mt{font-size:13.5px;color:var(--muted);margin-top:2px}
+.chev{flex:none;color:var(--muted);transition:transform .25s}
+.acc.open .chev{transform:rotate(90deg)}
+.acc .body{display:none;padding:0 16px 16px 80px}
+.acc.open .body{display:block}
+.acc .body p{margin:0 0 10px;font-size:15px;line-height:1.5}
+ol.steps{margin:0 0 10px;padding-left:20px}
+ol.steps li{font-size:15px;line-height:1.5;margin-bottom:6px}
+.lvl{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:6px;margin-right:6px;background:var(--surface2);color:var(--muted)}
+@media (max-width:480px){.acc .body{padding-left:16px}}
+
+/* palette grid */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.pgrid .card{margin:0}
+.pcard{position:relative}
+.pcard>.open{display:block;width:100%;padding:12px 12px 12px}
+.pcard .pn{display:flex;align-items:center;gap:8px;padding:10px 40px 0 2px;font-weight:700;font-size:15.5px}
+.pcard .pm{font-size:12.5px;color:var(--muted);padding:2px 2px 0}
+.pcard .fav{position:absolute;right:6px;bottom:6px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.pcard .fav.on{color:#D9486E}
+.pcard .fav svg{width:21px;height:21px}
+.pcard.use{box-shadow:0 0 0 2.5px var(--accent),var(--shadow)}
+.badge{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:6px;background:var(--accent);color:var(--on-accent)}
+
+/* blanket tab */
+.blanket-svg svg{width:100%;height:auto;border-radius:10px}
+.stats{display:flex;justify-content:space-around;text-align:center;padding:12px 6px 14px;gap:6px}
+.stats b{display:block;font-family:var(--f-display);font-size:24px}
+.stats span{font-size:12.5px;color:var(--muted)}
+.bar-track{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden;margin:6px 0 4px}
+.bar-fill{height:100%;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.stat-h{font-family:var(--f-display);font-weight:700;font-size:17px;padding:14px 16px 4px;display:flex;justify-content:space-between;align-items:baseline}
+.stat-h span{font:400 12.5px var(--f-body);color:var(--muted)}
+.bar-row{display:flex;align-items:center;gap:12px;padding:8px 16px}
+.bar-top{display:flex;justify-content:space-between;font-size:14px;font-weight:600;gap:8px}
+.waiting{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 16px 14px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:6px}
+.log{list-style:none;margin:0;padding:0}
+.log li button{display:flex;align-items:center;gap:12px;padding:11px 16px;width:100%;border-top:1px solid var(--line);font-size:14.5px}
+.log li:first-child button{border-top:0}
+.log .n{color:var(--muted);font-size:12.5px;width:22px;font-variant-numeric:tabular-nums}
+.log .r{margin-left:auto;color:var(--muted);font-size:13.5px;white-space:nowrap}
+.blayer{border-radius:14px;margin-bottom:8px;box-shadow:inset 0 0 0 1px var(--line)}
+.bl-row{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 10px}
+.tick{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line);display:grid;place-items:center;color:transparent;flex:none}
+.tick svg{width:16px;height:16px}
+.tick.on{background:var(--good);box-shadow:none;color:#fff}
+.isdone .nm{text-decoration:line-through;color:var(--muted)}
+.blayer .body{display:none;padding:0 14px 14px}
+.blayer.open .body{display:block}
+.blayer .body p{margin:0 0 10px;font-size:15px}
+.goal-hit{box-shadow:0 0 0 2px var(--good),var(--shadow)}
+
+/* forms */
+.field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;font-size:15px}
+.field>span{flex:1}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:16px;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:10px;padding:9px 11px;background:var(--bg);color:var(--ink);min-width:0}
+.field input[type=number]{width:104px;text-align:right}
+.field input[type=text]{flex:1.5;text-align:left}
+.field select{max-width:58%}
+textarea{width:100%;resize:vertical;min-height:84px}
+textarea.code{font:12px/1.4 ui-monospace,Menlo,monospace;word-break:break-all}
+.stepper{flex:1;display:flex;align-items:center;gap:6px;background:var(--surface2);border-radius:12px;padding:6px 6px 6px 12px;font-size:14px}
+.stepper span{flex:1;color:var(--muted)}
+.stepper b{min-width:24px;text-align:center;font-variant-numeric:tabular-nums;font-size:17px}
+.stepper button{width:34px;height:34px;border-radius:9px;background:var(--surface);font-size:19px;box-shadow:0 1px 2px rgba(0,0,0,.12);text-align:center}
+.set-h{font-weight:700;font-size:15px;padding:14px 16px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.set-h span{font-weight:400;font-size:12.5px;color:var(--muted);text-align:right}
+.sw-accent{display:flex;gap:12px;padding:2px 16px 16px}
+.sw-accent button{width:40px;height:40px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.sw-accent button.on{box-shadow:0 0 0 3px var(--surface),0 0 0 5.5px var(--c)}
+.pe-row{display:flex;align-items:center;gap:8px;padding:6px 0}
+.pe-row input[type=color]{-webkit-appearance:none;appearance:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;background:none;flex:none;cursor:pointer}
+.pe-row input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.pe-row input[type=color]::-webkit-color-swatch{border:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.pe-row input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
+.pe-row .hex{width:94px;font:14px ui-monospace,Menlo,monospace;text-transform:uppercase}
+.pe-row .hex.bad{box-shadow:inset 0 0 0 1.5px var(--bad)}
+.pe-row .cn{flex:1}
+.pe-row .x{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex:none}
+.pe-row .x svg{width:16px;height:16px}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:20;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:24px 24px 0 0;max-height:92%;overflow-y:auto;overscroll-behavior:contain;transform:translateY(104%);transition:transform .32s cubic-bezier(.2,.8,.2,1);padding:10px max(18px,env(safe-area-inset-right,0px)) calc(var(--safe-b) + 28px) max(18px,env(safe-area-inset-left,0px));max-width:680px;margin:0 auto;visibility:hidden}
+.sheet.on{transform:none;visibility:visible}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:2px auto 12px}
+.sh-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:6px}
+.sh-top h2{font-size:24px;flex:1;line-height:1.15}
+.sh-top .sub{font:400 14px var(--f-body);color:var(--muted);margin-top:4px}
+.sheet .card+.card{margin-top:12px}
+.previews{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.previews .card{padding:10px;margin:0}
+.previews svg{width:100%;height:auto;border-radius:10px}
+.cap{font-size:12.5px;color:var(--muted);text-align:center;margin-top:7px}
+.sw-list .sw{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;border-top:1px solid var(--line)}
+.sw-list .sw:first-child{border-top:0}
+.sw-hex{flex:1;font-weight:600;font-variant-numeric:tabular-nums}
+.sw-role{font-size:13px;color:var(--muted);font-weight:400;display:block}
+.copy{font-size:13px;color:var(--accent);font-weight:700}
+.btns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btns .btn{flex:1;min-width:120px}
+
+nav{position:fixed;left:0;right:0;bottom:0;z-index:12;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(var(--safe-b) + 6px) max(8px,env(safe-area-inset-left,0px))}
+nav .wrap{display:flex;max-width:560px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;font-size:12px;font-weight:600;color:var(--muted);border-radius:12px;text-align:center;min-height:52px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--accent)}
+nav button.on svg{transform:translateY(-1px)}
+.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 90px);transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:.25s;z-index:30;pointer-events:none;max-width:90%;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head><body>
+<header id="hdr"></header>
+<main class="wrap">
+  <section class="view" id="v-make"></section>
+  <section class="view" id="v-blanket"></section>
+  <section class="view" id="v-palettes"></section>
+  <section class="view" id="v-learn"></section>
+</main>
+<nav id="tabs"></nav>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* Reference data from the original Hook & Hue: stitches, palettes, borders. Edit freely. */
+const SV = (inner) => `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+const X = (cx,cy,r) => `<path d="M${cx-r} ${cy-r}L${cx+r} ${cy+r}M${cx+r} ${cy-r}L${cx-r} ${cy+r}"/>`;
+const SYM = {
+  slipknot: SV(`<path d="M20 26c-7 0-9-6-6-10s9-4 12 0 1 10-6 10z"/><path d="M20 26v9"/><path d="M14 30l6-4 6 4"/>`),
+  ch: SV(`<ellipse cx="20" cy="20" rx="12" ry="6.5"/>`),
+  slst: SV(`<circle cx="20" cy="20" r="5.5" fill="currentColor"/>`),
+  sc: SV(X(20,20,8)),
+  hdc: SV(`<path d="M20 9v24M12 9h16"/>`),
+  dc: SV(`<path d="M20 7v27M12 7h16M14.5 24l11-6"/>`),
+  tr: SV(`<path d="M20 5v30M12 5h16M14.5 19l11-6M14.5 27l11-6"/>`),
+  ring: SV(`<circle cx="20" cy="19" r="10"/><path d="M27 26l6 8"/>`),
+  inc: SV(`<path d="M20 34L14 17M20 34l6-17"/>${X(13,10,4)}${X(27,10,4)}`),
+  dec: SV(`<path d="M20 8l-7 17M20 8l7 17"/>${X(12,30,4)}${X(28,30,4)}`),
+  flo: SV(`${X(20,15,7)}<path d="M10 28q10 10 20 0"/>`),
+  blo: SV(`${X(20,13,7)}<path d="M10 34q10-10 20 0"/>`),
+  fo: SV(`<path d="M20 34V8M13 15l7-7 7 7"/><circle cx="20" cy="34" r="2.5" fill="currentColor"/>`),
+  esc: SV(`${X(20,12,6)}<path d="M20 20v14M15 27h10"/>`),
+  scblo: SV(`${X(20,13,7)}<path d="M10 34q10-10 20 0"/>`),
+  dcblo: SV(`<path d="M20 6v22M13 6h14M15 20l10-5.5"/><path d="M11 37q9-9 18 0"/>`),
+  camel: SV(`<path d="M20 8v20M12 8h16"/><path d="M11 34h18"/>`),
+  moss: SV(`${X(10,20,5)}<ellipse cx="20" cy="27" rx="5" ry="3"/>${X(30,20,5)}`),
+  suzette: SV(`<path d="M20 34L11 14M20 34l7-24M22 10h10M23 21l6-3"/>${X(10,10,3.5)}`),
+  griddle: SV(`${X(11,24,5)}<path d="M27 8v26M21 8h12M23 24l8-4.5"/>`),
+  crunch: SV(`<circle cx="11" cy="26" r="4" fill="currentColor"/><path d="M27 10v24M21 10h12"/>`),
+  waist: SV(`<path d="M8 8l12 22 12-22"/>${X(20,16,5)}`),
+  lemon: SV(`${X(11,10,4.5)}<path d="M29 4v15M24 4h10M25 14l8-4"/><path d="M11 21v15M6 21h10M7 31l8-4"/>${X(29,29,4.5)}`),
+  hhdc: SV(`<path d="M20 8v24M12 8h16"/><path d="M13 35l14-7"/>`),
+  hdcslst: SV(`<path d="M20 9v21M12 9h16"/><circle cx="20" cy="35" r="3" fill="currentColor"/>`),
+  spike: SV(`${X(20,9,5)}<path d="M20 15v21M15.5 31.5L20 36l4.5-4.5"/>`),
+  crossed: SV(`<path d="M10 34L26 9M21 9h10M30 34L14 9M9 9h10"/>`),
+  postrib: SV(`<path d="M13 8v20M9 8h8M10.5 20l5-3"/><path d="M13 28q-5 0-5 5"/><path d="M28 8v20M24 8h8M25.5 20l5-3"/><path d="M28 28q5 0 5 5"/>`)
+};
+const STITCHES = [
+  {id:'slipknot', name:'Slip knot', abbr:'—', level:'Start',
+   meta:'Your very first loop',
+   about:'Every project begins here. It anchors the yarn to your hook and doesn\'t count as a stitch.',
+   steps:['Make a loop with the yarn, crossing the tail end behind the working yarn (the end attached to the ball).','Reach through the loop and pull the working yarn up to make a second loop.','Place that new loop on your hook.','Gently pull both yarn ends to snug the knot. It should slide easily, not choke the hook.'],
+   tip:'<b>Tip:</b> Pull the <i>tail</i> to tighten the knot and the <i>working yarn</i> to shrink the loop.'},
+  {id:'ch', name:'Chain', abbr:'ch', level:'Start',
+   meta:'The foundation row',
+   about:'Chains form the base row of most flat projects and add height at the start of each row.',
+   steps:['Start with a slip knot on your hook.','Yarn over (yo): wrap the yarn over the hook from back to front.','Pull the yarn through the loop on your hook. That\'s one chain.','Repeat for as many chains as the pattern asks.'],
+   tip:'<b>Counting:</b> never count the loop on your hook or the slip knot. Count the little V shapes on the front of the chain.'},
+  {id:'slst', name:'Slip stitch', abbr:'sl st', level:'Start',
+   meta:'Joins, moves, adds almost no height',
+   about:'The shortest stitch. Use it to join rounds into a circle, move along a row without adding height, or finish a neat edge.',
+   steps:['Insert your hook into the stitch.','Yarn over.','Pull the yarn through the stitch <i>and</i> the loop on your hook in one motion.'],
+   tip:'<b>Tip:</b> Keep slip stitches loose. They tighten up easily and become hard to work into.'},
+  {id:'sc', name:'Single crochet', abbr:'sc', level:'Basic',
+   meta:'Short, dense stitch · turning ch 1',
+   about:'The workhorse stitch. Tight, sturdy fabric, perfect for amigurumi, bags, coasters and washcloths.',
+   steps:['Insert your hook into the stitch (under both top loops).','Yarn over and pull up a loop. You now have 2 loops on the hook.','Yarn over and pull through both loops.'],
+   tip:'<b>Turning chain:</b> ch 1 at the start of the row. It does <i>not</i> count as a stitch, so work your first sc into the very first stitch.'},
+  {id:'hdc', name:'Half double crochet', abbr:'hdc', level:'Basic',
+   meta:'Medium height · turning ch 2',
+   about:'Between single and double crochet in height. Quick to work, warm and soft. Great for hats, scarves and blankets.',
+   steps:['Yarn over once, then insert your hook into the stitch.','Yarn over and pull up a loop. You now have 3 loops on the hook.','Yarn over and pull through all 3 loops.'],
+   tip:'<b>Tip:</b> hdc has an extra horizontal "third loop" at the back. Working into it gives a lovely knit-look rib.'},
+  {id:'dc', name:'Double crochet', abbr:'dc', level:'Basic',
+   meta:'Tall, drapey stitch · turning ch 3',
+   about:'Works up fast with a lighter drape. It\'s the stitch in classic granny squares.',
+   steps:['Yarn over once, then insert your hook into the stitch.','Yarn over and pull up a loop. You now have 3 loops on the hook.','Yarn over and pull through 2 loops. 2 loops left.','Yarn over and pull through the last 2 loops.'],
+   tip:'<b>Turning chain:</b> ch 3 usually <i>counts</i> as the first dc, so skip the first stitch and work into the top of the ch-3 at the end of the next row.'},
+  {id:'tr', name:'Treble crochet', abbr:'tr', level:'Next',
+   meta:'Extra tall · turning ch 4',
+   about:'A tall, open stitch for lacy shawls, flowers and quick airy fabric.',
+   steps:['Yarn over twice, then insert your hook into the stitch.','Yarn over and pull up a loop. You now have 4 loops on the hook.','[Yarn over and pull through 2 loops] 3 times.'],
+   tip:'<b>Rule of thumb:</b> each extra yarn over before you insert the hook adds one more "pull through 2" at the end.'},
+  {id:'ring', name:'Magic ring', abbr:'MR', level:'Next',
+   meta:'Closed centre for rounds',
+   about:'Starts circular work (amigurumi, hats, granny squares) with no hole in the middle.',
+   steps:['Wrap the yarn around two fingers so the strands cross in an X.','Insert your hook under the front strand, catch the back strand and pull up a loop.','Chain 1 to secure (doesn\'t count as a stitch).','Work your stitches into the ring, over both strands.','Pull the tail firmly to close the centre, then join or keep spiralling.'],
+   tip:'<b>Tip:</b> Before you close the ring, weave the tail back through a few stitches so it never loosens.'},
+  {id:'inc', name:'Increase', abbr:'inc', level:'Basic',
+   meta:'Grow your fabric',
+   about:'Work two stitches into the same stitch to make the piece wider or the circle bigger.',
+   steps:['Work one stitch (e.g. sc) as normal.','Work a second stitch into that <i>same</i> stitch.','You\'ve turned 1 stitch into 2.'],
+   tip:'<b>Patterns say:</b> "2 sc in next st" or "inc". For flat circles in sc, add 6 increases per round.'},
+  {id:'dec', name:'Decrease', abbr:'sc2tog', level:'Basic',
+   meta:'Shrink your fabric',
+   about:'Combines two stitches into one to make the piece narrower. It\'s how amigurumi closes up.',
+   steps:['Insert hook into the next stitch, yarn over, pull up a loop (2 loops on hook).','Insert hook into the following stitch, yarn over, pull up a loop (3 loops on hook).','Yarn over and pull through all 3 loops.'],
+   tip:'<b>Invisible decrease:</b> for amigurumi, insert into the <i>front loops only</i> of the next 2 stitches, yo, pull through both front loops, then yo and pull through 2.'},
+  {id:'flo', name:'Front loop only', abbr:'FLO', level:'Next',
+   meta:'Texture & ridges',
+   about:'Work into only the front loop (the one closest to you) instead of both. Leaves the back loop free and creates a soft line.',
+   steps:['Look at the top of the stitch: you\'ll see a V made of two loops.','Insert your hook under the front loop only.','Finish the stitch as normal.'],
+   tip:'<b>Tip:</b> The leftover back loops are handy for adding a frill or edging later.'},
+  {id:'blo', name:'Back loop only', abbr:'BLO', level:'Next',
+   meta:'Ribbing & stretch',
+   about:'Work into only the back loop. Rows of sc in BLO make a stretchy, knit-like rib for cuffs and brims.',
+   steps:['Find the V on top of the stitch.','Insert your hook under the back loop only (furthest from you).','Finish the stitch as normal.'],
+   tip:'<b>Rib trick:</b> chain a short row, then work sc BLO back and forth. Turn it sideways and it looks like knit ribbing.'},
+  {id:'fo', name:'Fasten off', abbr:'FO', level:'Start',
+   meta:'Finish & weave in',
+   about:'Locks your last stitch so nothing unravels.',
+   steps:['Cut the yarn, leaving a 10–15 cm tail.','Yarn over and pull the tail all the way through the loop on your hook.','Tug to tighten.','Use a yarn needle to weave the tail through several stitches, changing direction twice.'],
+   tip:'<b>Tip:</b> Weave tails into stitches of the <i>same colour</i> so they disappear.'},
+
+  /* ---- Blanket & texture stitches ---- */
+  {id:'esc', name:'Extended single crochet', abbr:'esc', level:'Texture',
+   meta:'A slightly taller, softer sc · turning ch 1',
+   about:'A single crochet with one extra step. It\'s a little taller and less stiff, so the fabric drapes more nicely in a blanket.',
+   steps:['Insert your hook into the stitch.','Yarn over and pull up a loop. 2 loops on the hook.','Yarn over and pull through <b>1 loop only</b>. Still 2 loops on the hook.','Yarn over and pull through both loops.'],
+   tip:'<b>Remember it as:</b> "pull through one, then pull through two". That middle step is the only difference from a normal sc.'},
+  {id:'scblo', name:'Single crochet ridges', abbr:'sc BLO', level:'Texture',
+   meta:'Raised lines across the fabric · turning ch 1',
+   about:'Plain single crochet worked into the back loop only. The unused front loops form a line on each row, giving a ribbed, stretchy texture.',
+   steps:['Chain 1 (doesn\'t count as a stitch).','Look at the top of the first stitch and find the V.','Insert your hook under the <b>back loop only</b> (the one furthest from you).','Yarn over and pull up a loop. 2 loops on the hook.','Yarn over and pull through both loops.','Repeat in the back loop of every stitch across.'],
+   tip:'<b>Tip:</b> Lean the work slightly towards you so the back loops are easier to see.'},
+  {id:'dcblo', name:'Double crochet ridges', abbr:'dc BLO', level:'Texture',
+   meta:'Tall stitches with ridge lines · turning ch 2',
+   about:'Double crochet into the back loop only. You get tall, quick rows with a neat ridge between them.',
+   steps:['Chain 2 (doesn\'t count as a stitch).','Yarn over, then insert your hook under the <b>back loop only</b> of the first stitch.','Yarn over and pull up a loop. 3 loops on the hook.','Yarn over and pull through 2 loops.','Yarn over and pull through the last 2 loops.','Repeat in the back loop of every stitch across.'],
+   tip:'<b>Tip:</b> Ridges show on both sides, so it doesn\'t matter which side ends up as the "front".'},
+  {id:'camel', name:'Camel stitch', abbr:'hdc 3rd loop', level:'Texture',
+   meta:'Looks like knitting · turning ch 2',
+   about:'Half double crochet worked into the hidden "third loop". It pushes the top Vs forward and makes a fabric that looks knitted.',
+   steps:['Chain 2 (doesn\'t count as a stitch).','Find the third loop: on the side facing you, just below the top V, there\'s a horizontal bar. That\'s the one.','Yarn over, then insert your hook under that bar only.','Yarn over and pull up a loop. 3 loops on the hook.','Yarn over and pull through all 3 loops.','Repeat into the bar of every stitch across.'],
+   tip:'<b>Coming from another stitch?</b> Only hdc rows have a third loop. If the row below is a different stitch, work your first camel row into the back loops, then use the third loop from the next row on.'},
+  {id:'moss', name:'Moss stitch', abbr:'moss', level:'Texture',
+   meta:'Also called linen or granite stitch',
+   about:'Single crochets and chain spaces that alternate and stagger each row. It makes a flat, woven-looking fabric that doesn\'t curl.',
+   steps:['Chain 1, then sc in the first stitch.','Chain 1.','Skip the next stitch.','Sc in the next stitch. On later rows this will be a ch-1 space.','Repeat steps 2–4 until 1 stitch is left.','Sc in the last stitch. Turn.'],
+   tip:'<b>On following rows:</b> your sc always goes into a ch-1 space, and each chain sits over a sc. If a sc lands on a sc, you\'ve skipped one too many.'},
+  {id:'suzette', name:'Suzette stitch', abbr:'suzette', level:'Texture',
+   meta:'Squishy and bumpy, works up fast',
+   about:'Pairs of one sc and one dc worked into the same stitch, skipping a stitch between pairs. Gives a thick, cosy, bobbly texture.',
+   steps:['Chain 1.','In the first stitch, work 1 sc and then 1 dc, both into that same stitch.','Skip the next stitch.','In the next stitch, work (1 sc, 1 dc) again.','Repeat steps 3–4 until 1 stitch is left.','Skip the last stitch. Turn.'],
+   tip:'<b>Tip:</b> Each (sc, dc) pair counts as 2 stitches, so your count stays the same. The dc leans over and fills the skipped stitch.'},
+  {id:'griddle', name:'Griddle stitch', abbr:'griddle', level:'Texture',
+   meta:'Alternating short and tall stitches',
+   about:'Alternate sc and dc across the row. Stacked over a few rows, it makes a dense, gently bumpy fabric that\'s great for blankets.',
+   steps:['Chain 1 (doesn\'t count as a stitch).','Sc in the first stitch.','Dc in the next stitch.','Repeat sc, dc across the row.','Turn. On the next row, work a sc into each dc and a dc into each sc.'],
+   tip:'<b>Check yourself:</b> with an even stitch count, every row starts with a sc and ends with a dc.'},
+  {id:'crunch', name:'Crunch stitch', abbr:'crunch', level:'Texture',
+   meta:'Slip stitch + hdc, very textured',
+   about:'Alternate a slip stitch and a half double crochet. The hdc squashes against the slip stitch and makes lots of little bumps.',
+   steps:['Chain 1 (doesn\'t count as a stitch).','Slip stitch loosely into the first stitch.','Hdc in the next stitch.','Repeat sl st, hdc across the row.','Turn. On the next row, sl st into each hdc and hdc into each sl st.'],
+   tip:'<b>Tip:</b> Keep the slip stitches loose. Tight ones are very hard to work into on the next row. Going up a hook size helps.'},
+  {id:'waist', name:'Waistcoat stitch', abbr:'waistcoat', level:'Texture',
+   meta:'Also called knit stitch · dense & warm',
+   about:'A single crochet worked through the middle of the stitch below instead of under its top loops. It makes thick fabric that looks like knitted Vs.',
+   steps:['Chain 1 (doesn\'t count as a stitch).','Look at the stitch below: its two legs make a V.','Insert your hook <b>between the two legs</b> of that V, right through the fabric to the back.','Yarn over and pull up a loop. 2 loops on the hook.','Yarn over and pull through both loops.','Repeat into the centre of every stitch across.'],
+   tip:'<b>Tip:</b> It\'s a tight stitch. Use a hook 1 size bigger for these rows, or keep your loops loose, so the blanket doesn\'t pull in.'},
+  {id:'lemon', name:'Lemon peel stitch', abbr:'lemon peel', level:'Texture',
+   meta:'Bumpy like citrus skin',
+   about:'Like griddle stitch, it alternates sc and dc, but the stitches stack (sc on sc, dc on dc) instead of swapping. The result is a tight, pebbly texture.',
+   steps:['<b>Row A:</b> chain 1, then *sc in the next stitch, dc in the next stitch*; repeat across. Turn.','<b>Row B:</b> chain 1, then *dc in the next stitch, sc in the next stitch*; repeat across. Turn.','Keep alternating Row A and Row B.','Check: every dc should sit on top of a dc, and every sc on a sc.'],
+   tip:'<b>Lemon peel or griddle?</b> In lemon peel a dc goes on a dc. In griddle a dc goes on a sc. Both look great, so don\'t worry if you mix them up!'},
+  {id:'hhdc', name:'Herringbone half double crochet', abbr:'hhdc', level:'Texture',
+   meta:'Slanted, woven look · turning ch 2',
+   about:'A half double crochet with a shortcut. It gives a slanted, herringbone texture that lies flat and drapes well.',
+   steps:['Chain 2 (doesn\'t count as a stitch).','Yarn over, then insert your hook into the stitch.','Yarn over and pull the loop through the stitch <b>and</b> through the first loop on your hook in one go. 2 loops on the hook.','Yarn over and pull through both loops.','Repeat in every stitch across.'],
+   tip:'<b>Tip:</b> The slant changes direction every row, which makes the zigzag "herringbone" pattern.'},
+  {id:'hdcslst', name:'Slip stitch half double crochet', abbr:'hdc-slst', level:'Texture',
+   meta:'Short, neat & firm · turning ch 1',
+   about:'A cross between a slip stitch and a hdc. It\'s shorter than sc and makes a tidy, almost woven-looking fabric.',
+   steps:['Chain 1 (doesn\'t count as a stitch).','Yarn over, then insert your hook into the stitch.','Yarn over and pull the loop through the stitch <b>and</b> both loops on your hook, all in one movement.','Repeat in every stitch across.'],
+   tip:'<b>Tip:</b> These rows are short, so they add only a little height. Keep your tension relaxed.'},
+  {id:'spike', name:'Spike stitch', abbr:'spike sc', level:'Texture',
+   meta:'Pulls the last colour down into the new one',
+   about:'Alternate regular sc with "spike" sc that reach down a row. When you\'ve just changed colour, the new colour drops into the old one like little teeth. Perfect for a chaos blanket.',
+   steps:['Chain 1 (doesn\'t count as a stitch).','Sc in the next stitch as normal.','<b>Spike sc:</b> instead of working into the top of the next stitch, insert your hook into the same stitch <b>one row below</b>.','Yarn over and pull up a long loop to the height of the current row. Don\'t let it bunch up.','Yarn over and pull through both loops.','Repeat sc, spike sc across.'],
+   tip:'<b>Tip:</b> Pull the long loop up gently so the fabric doesn\'t pucker. It looks best on the first row of a new colour.'},
+  {id:'crossed', name:'Crossed double crochet', abbr:'crossed dc', level:'Texture',
+   meta:'Little Xs across the row · turning ch 2',
+   about:'Pairs of double crochet that cross over each other, making a row of Xs. Quick and pretty.',
+   steps:['Chain 2 (doesn\'t count as a stitch).','Skip the next stitch.','Dc in the following stitch.','Now go back: dc in the stitch you skipped, working <b>in front of</b> the dc you just made.','Repeat steps 2–4 across the row.'],
+   tip:'<b>Tip:</b> Each crossed pair uses 2 stitches and makes 2, so the count stays the same on an even number.'},
+  {id:'postrib', name:'Post stitch rib', abbr:'FPdc / BPdc', level:'Texture',
+   meta:'Stretchy raised ribs · turning ch 2',
+   about:'Alternate front post and back post double crochet to make raised vertical ribs. Instead of the top of the stitch, you work around its "post" (its body).',
+   steps:['Chain 2 (doesn\'t count as a stitch).','<b>Front post dc (FPdc):</b> yarn over, insert your hook from the front, around the back of the next stitch\'s post and out to the front again. Yarn over, pull up a loop, then finish like a normal dc.','<b>Back post dc (BPdc):</b> yarn over, insert your hook from the back, around the front of the next post and out to the back again. Yarn over, pull up a loop, then finish like a normal dc.','Repeat FPdc, BPdc across.','On the next rows: FPdc around stitches that pop towards you, BPdc around ones that sit back.'],
+   tip:'<b>Tip:</b> Ribs are most defined when the row below is dc or hdc. After shorter stitches the ribs are subtler but still work fine.'}
+];
+const FIVE = [
+  {n:'Autumn Orchard', m:['warm','earthy'], c:['#7A3E2B','#C8693B','#E3A857','#EBD9B4','#5B6B47']},
+  {n:'Sea Glass', m:['cool','pastel'], c:['#1F4E5F','#4E8C93','#8FC1BB','#D7E8DF','#F4EFE6']},
+  {n:'Peony Garden', m:['pastel','warm'], c:['#7E9A7A','#B5C9A8','#FBEFE3','#F5D0C5','#E9A6B3']},
+  {n:'Desert Sunset', m:['warm','earthy'], c:['#5C2E3E','#A94F4A','#DE8A5A','#F2C48D','#F7E6CF']},
+  {n:'Nordic Winter', m:['cool','neutral'], c:['#2E3A46','#6B7F8E','#B9C4CC','#E8E4DD','#C9A27E']},
+  {n:'Berry Patch', m:['bold','warm'], c:['#4A1E3A','#8C2F55','#D2577A','#F2A1A8','#FBE3DE']},
+  {n:'Wildflower Meadow', m:['bold','pastel'], c:['#3D5A80','#81B29A','#F4F1DE','#F2C14E','#E07A5F']},
+  {n:'Moss & Stone', m:['earthy','neutral'], c:['#3F4A3C','#6B7F5E','#A7B08A','#D8D2C0','#8C7B6B']},
+  {n:'Macaron', m:['pastel'], c:['#F7C5CC','#FDE2B8','#C8E6C9','#BFD7EA','#D9C8E8']},
+  {n:'Cosy Cabin', m:['warm','earthy'], c:['#3B2A20','#7B4B2A','#B9783F','#E5C79B','#9E2A2B']},
+  {n:'Ocean Deep', m:['cool','bold'], c:['#0B2545','#13315C','#3E7CB1','#8DA9C4','#EEF4ED']},
+  {n:'Lavender Fields', m:['pastel','cool'], c:['#4B3F72','#7D6BA8','#B8A9D9','#E6DFF2','#A3B18A']},
+  {n:'Citrus Grove', m:['bold','warm'], c:['#2E5E4E','#86A63B','#F2D16B','#F2A30F','#F25C05']},
+  {n:'Natural Linen', m:['neutral'], c:['#2F2B28','#6E6259','#B3A394','#DDD3C7','#F6F1EA']},
+  {n:'Retro 70s', m:['warm','bold','earthy'], c:['#4E3B31','#C2652A','#E59F2D','#D6B85A','#7D8F4E']},
+  {n:'Rose & Clay', m:['warm','pastel'], c:['#8E4A49','#C77D72','#E7B4A6','#F3DED3','#6E7F73']},
+  {n:'Rainforest', m:['earthy','cool'], c:['#1B3A2F','#2F6B4F','#5FA36B','#B7D48C','#F0E6C8']},
+  {n:'Candy Floss', m:['pastel','bold'], c:['#FF8FAB','#FFC2D1','#FFE5EC','#A0E7E5','#6FC2D0']},
+  {n:'Midnight Jewel', m:['bold','cool'], c:['#1A1A40','#4C2A85','#9B3D8B','#E0A458','#2A6F77']},
+  {n:'Beach Hut', m:['bold','cool'], c:['#1D3557','#457B9D','#A8DADC','#F1FAEE','#E63946']},
+  {n:'Harvest Moon', m:['warm','neutral'], c:['#3A3335','#D0A98F','#F0E2D0','#E3B23C','#A33B20']},
+  {n:'Eucalyptus', m:['cool','neutral'], c:['#35524A','#779CAB','#A2C5AC','#E8EBE4','#C7B198']}
+];
+const THREE = [
+  {n:'Honey & Sage', m:['earthy','warm'], c:['#8FA382','#F4EEDC','#D9A441']},
+  {n:'Navy, Cream & Coral', m:['bold','cool'], c:['#1F3A5F','#F6EFE3','#F08A6C']},
+  {n:'Blush & Charcoal', m:['pastel','neutral'], c:['#F2C4C4','#F7F3EE','#3A3A3C']},
+  {n:'Forest & Mustard', m:['earthy','warm'], c:['#2F4B3A','#EFE6D2','#D9A033']},
+  {n:'Teal & Terracotta', m:['earthy','bold'], c:['#2A7F7F','#F2E3D0','#C96A47']},
+  {n:'Lilac & Lemon', m:['pastel'], c:['#B9A5D6','#FBF8F1','#F3E37C']},
+  {n:'Denim & Rust', m:['cool','earthy'], c:['#4F6D8C','#E9DCC8','#B5532F']},
+  {n:'Mint Choc Chip', m:['pastel','earthy'], c:['#9ED8C4','#F6F2EA','#4A3428']},
+  {n:'Blush & Burgundy', m:['warm','pastel'], c:['#E8A9A2','#F7EDE6','#6D1F2F']},
+  {n:'Peach & Olive', m:['warm','earthy'], c:['#F2B48C','#F7EFE3','#6B7442']},
+  {n:'Sky & Sunshine', m:['pastel','cool'], c:['#8EC5E8','#FCFAF5','#F7C948']},
+  {n:'Monochrome', m:['neutral'], c:['#8A8A8A','#E6E3DE','#2B2B2B']},
+  {n:'Plum & Gold', m:['bold','warm'], c:['#5A2A52','#F2E8DC','#D4A24C']},
+  {n:'Seafoam & Coral', m:['pastel','bold'], c:['#7FC8B6','#FDF3E7','#F27F6B']},
+  {n:'Cocoa & Cherry', m:['warm','bold'], c:['#5B3A2E','#F3E6D8','#B3263A']},
+  {n:'Duck Egg & Caramel', m:['cool','neutral'], c:['#A9CCC9','#F5EFE6','#B9773E']},
+  {n:'Emerald Classic', m:['bold','neutral'], c:['#1E6B52','#F5F0E1','#1C1C1C']},
+  {n:'Slate & Pumpkin', m:['neutral','warm'], c:['#4A5562','#EDE6DA','#E07B39']},
+  {n:'Oatmeal & Rose', m:['neutral','pastel'], c:['#D8CBB8','#FAF5EE','#C9737C']},
+  {n:'Ink & Marigold', m:['bold'], c:['#22304A','#E9E2D3','#F0A202']}
+];
+const TEN = [
+  {n:'Soft Rainbow', m:['bold'], c:['#9E2A2B','#D9583B','#E89A3C','#F2CC5B','#8DA55B','#3F7D5B','#2F6F8F','#5B5EA6','#9C6AA8','#F3EBDD']},
+  {n:'Earth & Ember', m:['earthy','warm'], c:['#3B2A20','#6B3E26','#A9542F','#D98A3D','#E8C07D','#F2E5CF','#8C8C5A','#5B6B47','#2F4A3A','#7A6A5C']},
+  {n:'Seaside', m:['cool'], c:['#0B2545','#1F4E5F','#3E7CB1','#4E8C93','#8FC1BB','#BFD7EA','#EEF4ED','#F4EFE6','#E9C46A','#E07A5F']},
+  {n:'Sweet Pea', m:['pastel'], c:['#F7C5CC','#F5D0C5','#FDE2B8','#F9F1C6','#C8E6C9','#A9D6CF','#BFD7EA','#C9C1E8','#E6DFF2','#FBF7F2']},
+  {n:'Berry Garden', m:['warm','pastel'], c:['#4A1E3A','#8C2F55','#D2577A','#F2A1A8','#FBE3DE','#7E9A7A','#B5C9A8','#4B3F72','#B8A9D9','#F2E8DC']},
+  {n:'Woodland', m:['earthy'], c:['#1B3A2F','#2F6B4F','#6B7F5E','#A7B08A','#D8D2C0','#8C7B6B','#5C4033','#B9783F','#E3A857','#C96A47']},
+  {n:'Retro Kitchen', m:['bold','warm'], c:['#E63946','#F4A261','#E9C46A','#2A9D8F','#264653','#A8DADC','#F1FAEE','#B5838D','#6D597A','#FFB4A2']},
+  {n:'Neutral Nest', m:['neutral'], c:['#2F2B28','#4A443F','#6E6259','#8C7B6B','#B3A394','#C9BBA9','#DDD3C7','#EDE6DA','#F6F1EA','#C9A27E']},
+  {n:'Jewel Box', m:['bold','cool'], c:['#1A1A40','#13315C','#2A6F77','#1E6B52','#4C2A85','#9B3D8B','#B3263A','#E0A458','#D4A24C','#F2E8DC']},
+  {n:'Sunset Fade', m:['warm'], c:['#5C2E3E','#8E3B46','#C0504D','#E07B39','#F2A541','#F6CD61','#F7E6CF','#D8B4A0','#A06C8C','#6A4C7D']},
+  {n:'Coastal Meadow', m:['cool','pastel'], c:['#35524A','#5E8C61','#A2C5AC','#E8EBE4','#779CAB','#A9CCC9','#F5EFE6','#E3B23C','#E8A9A2','#C96A47']},
+  {n:'Spice Market', m:['warm','bold','earthy'], c:['#4E3B31','#7B2D26','#A33B20','#C2652A','#E59F2D','#D6B85A','#7D8F4E','#2E5E4E','#5A2A52','#EFE6D2']},
+  {n:'Meadow Picnic', m:['earthy','warm'], c:['#3A5A40','#588157','#A3B18A','#DAD7CD','#F2E8CF','#BC6C25','#DDA15E','#E9C46A','#C1666B','#6D597A']},
+  {n:'Nordic Fjord', m:['cool','neutral'], c:['#1B263B','#415A77','#778DA9','#A3B8C2','#E0E1DD','#EAE7DC','#D8C3A5','#8E8D8A','#6C8EAD','#E98074']},
+  {n:'Lollipop', m:['bold'], c:['#FF595E','#FF924C','#FFCA3A','#C5CA30','#8AC926','#52A675','#1982C4','#4267AC','#6A4C93','#F7F7F2']},
+  {n:'Autumn Leaves', m:['earthy','warm'], c:['#582F0E','#7F4F24','#936639','#A68A64','#B6AD90','#C2C5AA','#A4AC86','#656D4A','#414833','#BC4B51']},
+  {n:'Ice Cream Parlour', m:['pastel'], c:['#F4ACB7','#FFCAD4','#FFE5D9','#D8E2DC','#9D8189','#B8E0D2','#EAC4D5','#95B8D1','#809BCE','#F9E79F']},
+  {n:'Desert Bloom', m:['warm','earthy'], c:['#6B4226','#A0522D','#CD853F','#E8B88A','#F5DEB3','#D4A5A5','#B5838D','#7D8F69','#4F6D7A','#F1E9DA']},
+  {n:'Galaxy', m:['bold','cool'], c:['#10002B','#240046','#3C096C','#5A189A','#7B2CBF','#9D4EDD','#C77DFF','#E0AAFF','#F7D6E0','#2EC4B6']},
+  {n:'Hygge', m:['neutral','warm'], c:['#F4F1EA','#E3D5CA','#D5BDAF','#B7A99A','#8D7B68','#5E503F','#2F3E46','#84A98C','#CAD2C5','#A4161A']}
+];
+const FIFTEEN = [
+  {n:'Full Spectrum', m:['bold'], c:['#6A040F','#9D0208','#D00000','#E85D04','#F48C06','#FAA307','#FFBA08','#90A955','#4F772D','#2A9D8F','#0077B6','#023E8A','#5A189A','#9D4EDD','#F5EBE0']},
+  {n:'Earth Tones', m:['earthy','neutral'], c:['#2B1D14','#4A3428','#6F4E37','#8B5A2B','#A0522D','#C08552','#DAB49D','#F3E9DC','#DDBEA9','#CB997E','#B7B7A4','#A5A58D','#9C8B6E','#6B705C','#3F4238']},
+  {n:'Pastel Dream', m:['pastel'], c:['#FFADAD','#FFC6A5','#FFD6A5','#FDFFB6','#E4F1AC','#CAFFBF','#B5EAD7','#9BF6FF','#A0C4FF','#BDB2FF','#D0BFFF','#FFC6FF','#F1E4F3','#FFF1E6','#EDF6F9']},
+  {n:'Ocean to Sand', m:['cool','warm'], c:['#03045E','#023E8A','#0077B6','#0096C7','#00B4D8','#48CAE4','#90E0EF','#CAF0F8','#F1FAEE','#F4E4C1','#E9C46A','#D4A373','#B07D62','#264653','#2A9D8F']},
+  {n:'Vintage Quilt', m:['warm','bold'], c:['#9B2226','#AE2012','#BB3E03','#CA6702','#EE9B00','#E9D8A6','#94D2BD','#0A9396','#005F73','#001219','#6D597A','#B56576','#E56B6F','#EAAC8B','#FAF3E0']},
+  {n:'Botanical', m:['earthy','cool'], c:['#132A13','#31572C','#4F772D','#90A955','#ECF39E','#FEFAE0','#E9EDC9','#CCD5AE','#606C38','#283618','#FAEDCD','#DDA15E','#BC6C25','#D4A373','#8E7DBE']}
+];
+FIVE.forEach((p,i)=>p.id='f'+i); THREE.forEach((p,i)=>p.id='t'+i); TEN.forEach((p,i)=>p.id='x'+i); FIFTEEN.forEach((p,i)=>p.id='y'+i);
+const CHAOS_PALS = [...TEN,...FIFTEEN];
+const ALL = [...FIVE,...THREE,...TEN,...FIFTEEN];
+const CHAOS_ST = [
+  {id:'sc', n:'Single crochet', a:'sc', h:1, t:'v', row:'Ch 1 (doesn\'t count), sc in each st across. Turn.'},
+  {id:'hdc', n:'Half double crochet', a:'hdc', h:1.35, t:'v', row:'Ch 2 (doesn\'t count), hdc in each st across. Turn.'},
+  {id:'dc', n:'Double crochet', a:'dc', h:1.9, t:'post', row:'Ch 2 (doesn\'t count), dc in each st across. Turn.'},
+  {id:'esc', n:'Extended single crochet', a:'esc', h:1.2, t:'v', row:'Ch 1, *insert hook in next st, yo, pull up a loop, yo, pull through 1 loop, yo, pull through both loops*; rep across. Turn.'},
+  {id:'scblo', n:'Single crochet ridges', a:'sc BLO', h:1, t:'rib', row:'Ch 1, sc in the back loop only of each st across. Turn.'},
+  {id:'dcblo', n:'Double crochet ridges', a:'dc BLO', h:1.9, t:'rib', row:'Ch 2 (doesn\'t count), dc in the back loop only of each st across. Turn.'},
+  {id:'camel', n:'Camel stitch', a:'hdc 3rd loop', h:1.35, t:'rib', row:'Ch 2 (doesn\'t count), hdc into the third loop (the horizontal bar just below the top V, on the side facing you) of each st. Turn. If the row below isn\'t hdc, work the first row into the back loop.'},
+  {id:'moss', n:'Moss stitch', a:'moss', h:1, t:'bump', row:'Ch 1, sc in first st, *ch 1, sk next st, sc in next st or ch-sp*; rep to last st, sc in last st. Turn.'},
+  {id:'suzette', n:'Suzette stitch', a:'suzette', h:1.45, t:'bump', row:'Ch 1, (sc, dc) in first st, *sk next st, (sc, dc) in next st*; rep to last st, sk last st. Turn.'},
+  {id:'griddle', n:'Griddle stitch', a:'griddle', h:1.45, t:'bump', row:'Ch 1, *sc in next st, dc in next st*; rep across. Turn. On following rows the sc lands on a dc and the dc on a sc.'},
+  {id:'crunch', n:'Crunch stitch', a:'crunch', h:1.2, t:'bump', row:'Ch 1, *sl st in next st, hdc in next st*; rep across. Turn. Keep the sl sts loose.'},
+  {id:'waist', n:'Waistcoat stitch', a:'waistcoat', h:1, t:'v', row:'Ch 1, sc in each st across, but insert the hook through the middle of the V of the stitch below (between its legs) instead of under the top loops. Work loosely. Turn.'},
+  {id:'lemon', n:'Lemon peel stitch', a:'lemon peel', h:1.45, t:'bump', row:'Alternate two rows. Row A: ch 1, *sc in next st, dc in next st*; rep across. Row B: ch 1, *dc in next st, sc in next st*; rep across. Turn after each row.'},
+  {id:'hhdc', n:'Herringbone half double crochet', a:'hhdc', h:1.25, t:'rib', row:'Ch 2 (doesn\'t count), hhdc in each st across. Turn.'},
+  {id:'hdcslst', n:'Slip stitch half double crochet', a:'hdc-slst', h:.85, t:'rib', row:'Ch 1 (doesn\'t count), hdc-slst in each st across. Turn.'},
+  {id:'spike', n:'Spike stitch', a:'spike sc', h:1, t:'v', row:'Ch 1, *sc in next st, spike sc in next st (insert one row below)*; rep across. Turn.'},
+  {id:'crossed', n:'Crossed double crochet', a:'crossed dc', h:1.9, t:'post', row:'Ch 2 (doesn\'t count), *sk next st, dc in next st, dc in skipped st (in front of the dc just made)*; rep across. Turn.'},
+  {id:'postrib', n:'Post stitch rib', a:'FPdc / BPdc', h:1.8, t:'post', row:'Ch 2 (doesn\'t count), *FPdc around next st, BPdc around next st*; rep across. Turn.'}
+];
+const YARN_CM = {fourply:5, dk:6.5, aran:8.5, chunky:11};
+const YARN_NAMES = {fourply:'4 ply / sport', dk:'DK / 8 ply', aran:'Aran / worsted / 10 ply', chunky:'Chunky / 12 ply'};
+const YF = {sc:1,hdc:1.4,dc:1.8,esc:1.2,scblo:1,dcblo:1.8,camel:1.4,moss:.85,suzette:1.4,griddle:1.4,crunch:.95,waist:1.05,lemon:1.4,hhdc:1.35,hdcslst:1,spike:1.15,crossed:1.85,postrib:2.1};
+const BSYM = {
+  bsc: SV(`${X(8,22,4)}${X(20,22,4)}${X(32,22,4)}<path d="M3 31h34" stroke-width="1.6" opacity=".5"/>`),
+  bhdc: SV(`<path d="M8 12v18M4 12h8M20 12v18M16 12h8M32 12v18M28 12h8"/><path d="M2 34h36" stroke-width="1.6" opacity=".5"/>`),
+  bmoss: SV(`${X(7,18,3.5)}<path d="M14 27h5"/>${X(26,18,3.5)}<path d="M33 27h5"/><path d="M3 27h3M21 27h0" /><path d="M2 34h36" stroke-width="1.6" opacity=".5"/>`),
+  bgranny: SV(`<path d="M5 30l-1-14M8 30v-15M11 30l1-14M17 30l-1-14M20 30v-15M23 30l1-14M29 30l-1-14M32 30v-15M35 30l1-14"/><path d="M2 34h36" stroke-width="1.6" opacity=".5"/>`),
+  bv: SV(`<path d="M12 30L7 12M12 30l5-18M28 30l-5-18M28 30l5-18M5 12h4M15 12h4M21 12h4M31 12h4"/><path d="M2 34h36" stroke-width="1.6" opacity=".5"/>`),
+  bpost: SV(`<path d="M8 8v20M4 8h8M20 8v20M16 8h8M32 8v20M28 8h8"/><path d="M8 28q-4 0-4 4M20 28q4 0 4 4M32 28q-4 0-4 4"/>`),
+  bpuff: SV(`<ellipse cx="8" cy="19" rx="4" ry="9"/><ellipse cx="20" cy="19" rx="4" ry="9"/><ellipse cx="32" cy="19" rx="4" ry="9"/><path d="M2 34h36" stroke-width="1.6" opacity=".5"/>`),
+  bcrab: SV(`<path d="M4 26c3-8 7-8 8 0M12 26c3-8 7-8 8 0M20 26c3-8 7-8 8 0M28 26c3-8 7-8 8 0"/><path d="M34 10H10M15 5l-5 5 5 5" stroke-width="1.8"/>`),
+  bpicot: SV(`<path d="M2 28h36"/><circle cx="10" cy="20" r="4"/><circle cx="30" cy="20" r="4"/><path d="M10 24v4M30 24v4"/>`),
+  bshell: SV(`<path d="M2 32h36" stroke-width="1.6" opacity=".5"/><path d="M20 32L10 18M20 32l-5-15M20 32V15M20 32l5-15M20 32l10-14"/><path d="M8 18q12-9 24 0"/>`),
+  bruffle: SV(`<path d="M2 28q3-12 6 0t6 0 6 0 6 0 6 0 6 0"/><path d="M2 34h36" stroke-width="1.6" opacity=".5"/>`),
+  bfan: SV(`<path d="M2 32h36" stroke-width="1.6" opacity=".5"/><path d="M20 32L9 17M20 32l-4-17M20 32l4-17M20 32l11-15"/><path d="M8 15q4-3 8-1M17 13q3-1 6 0M24 14q4-2 8 1" stroke-dasharray="2 2.5"/>`)
+};
+const BASE_TIP = '<b>Base round first:</b> for the neatest edge, work 1 round of single crochet all the way around before any border: 1 sc in each stitch along the top and bottom, about 1 sc per row on the sides (2 per row for tall stitches like dc), and 3 sc in each corner.';
+const BORDERS = [
+  {id:'bsc', n:'Single crochet border', level:'Beginner', kind:'band', rounds:[1,3],
+   about:'A neat, firm frame that tidies any edge. Several rounds in different colours look great around a chaos blanket.',
+   steps:['Join your yarn with a slip stitch near a corner, then chain 1.','Sc evenly along the edge: 1 sc in each stitch on the top and bottom, and roughly 1 sc per row along the sides.','Work 3 sc into each corner stitch.','At the end, slip stitch into the first sc to join.','For more rounds: ch 1, sc in each stitch, and 3 sc in the middle stitch of each corner.'],
+   tip:'<b>Flat, not wavy:</b> if the edge ripples, you\'ve added too many stitches. If it pulls in, add a few more.'},
+  {id:'bhdc', n:'Half double crochet border', level:'Beginner', kind:'band', rounds:[1,3],
+   about:'A slightly taller, softer band that builds width quickly.',
+   steps:['Join with a slip stitch, then chain 2 (doesn\'t count as a stitch).','Hdc in each stitch around.','Work 3 hdc into the middle stitch of each corner.','Join with a slip stitch to the first hdc.','Repeat for more rounds.'],
+   tip:'<b>Tip:</b> Join rounds with a slip stitch into the first hdc (not the ch-2) so the seam stays straight.'},
+  {id:'bmoss', n:'Moss stitch border', level:'Beginner', kind:'band', rounds:[2,4],
+   about:'A woven, tweedy frame. Really effective if each round is a different colour.',
+   steps:['Join with a slip stitch and chain 1.','*Sc in the next stitch, ch 1, skip the next stitch*; repeat along each side.','At each corner, work (sc, ch 2, sc) into the corner stitch.','Join with a slip stitch to the first sc.','Next rounds: sc into each ch-1 space and ch 1 over each sc below. Work (sc, ch 2, sc) into each corner ch-2 space.'],
+   tip:'<b>Tip:</b> If a side ends with two sc together, just skip one extra stitch. Moss stitch hides small fudges.'},
+  {id:'bgranny', n:'Granny cluster border', level:'Beginner', kind:'band', rounds:[2,4],
+   about:'The classic granny-square edge. Clusters of 3 dc give a cosy, vintage look.',
+   steps:['Join with a slip stitch, then ch 3 (counts as a dc) and work 2 dc into the same stitch.','*Skip 2 stitches, 3 dc in the next stitch*; repeat along each side.','In each corner stitch, work (3 dc, ch 2, 3 dc).','Join with a slip stitch to the top of the ch-3.','Next rounds: slip stitch into the first gap, then work 3 dc into each gap between clusters, with (3 dc, ch 2, 3 dc) in each corner space.'],
+   tip:'<b>Tip:</b> Near a corner, if you don\'t have exactly 2 stitches to skip, skip 1 or 3 instead. Nobody will notice.'},
+  {id:'bv', n:'V-stitch border', level:'Beginner', kind:'band', rounds:[1,3],
+   about:'Rows of little Vs give a light, airy, slightly lacy frame.',
+   steps:['Join with a slip stitch, then ch 4 (counts as dc + ch 1) and work 1 dc into the same stitch. That\'s your first V.','*Skip 1 stitch, (dc, ch 1, dc) in the next stitch*; repeat along each side.','In each corner stitch, work (dc, ch 1, dc, ch 2, dc, ch 1, dc).','Join with a slip stitch to the 3rd chain of the ch-4.','Next rounds: work each V into the ch-1 space at the centre of the V below.'],
+   tip:'<b>Tip:</b> Work it in a colour that contrasts with the outer blanket rows so the Vs stand out.'},
+  {id:'bpost', n:'Ribbed post stitch border', level:'Intermediate', kind:'band', rounds:[2,3],
+   about:'Raised ribs that look like a knitted picture frame. Stretchy and very polished.',
+   steps:['<b>Round 1:</b> join, ch 2, then dc in each stitch around with (2 dc, ch 2, 2 dc) in each corner. Join.','<b>Round 2:</b> ch 2, then *FPdc around the next stitch, BPdc around the next stitch*; repeat along each side.','At each corner, work (2 dc, ch 2, 2 dc) into the ch-2 space.','Join with a slip stitch.','<b>Next rounds:</b> FPdc around stitches that pop towards you, BPdc around ones that sit back.'],
+   tip:'<b>FPdc:</b> yarn over, hook goes in from the front, around the back of the post and out the front, then finish as a dc. <b>BPdc</b> is the same but from the back.'},
+  {id:'bpuff', n:'Puff stitch border', level:'Intermediate', kind:'band', rounds:[1,2],
+   about:'Plump little puffs in a row. Soft, squishy and eye-catching.',
+   steps:['Join with a slip stitch and ch 2.','<b>Puff stitch:</b> [yarn over, insert into the stitch, yarn over, pull up a loop about 1.5 cm tall] 3 times. Yarn over, pull through all 7 loops, then ch 1 to lock it.','*Puff in the next stitch, ch 1, skip 1 stitch*; repeat along each side.','In each corner stitch, work (puff, ch 2, puff).','Join with a slip stitch to the top of the first puff.'],
+   tip:'<b>Even puffs:</b> keep every pulled-up loop the same height. Holding them with your finger helps.'},
+  {id:'bcrab', n:'Crab stitch edge', level:'Intermediate', kind:'edge', rounds:[1,1],
+   about:'Also called reverse single crochet. It makes a twisted, rope-like edge that\'s very hard-wearing. Always the last round.',
+   steps:['Don\'t turn your work. Ch 1.','Working backwards (left to right if you\'re right-handed), insert your hook into the next stitch to the right.','Yarn over and pull up a loop. Twist the hook a little so the loop comes through. 2 loops on the hook.','Yarn over and pull through both loops.','Keep going backwards around the blanket. Work 2 crab stitches into each corner.','Join with a slip stitch and fasten off.'],
+   tip:'<b>Feels odd?</b> That\'s normal! Keep the loops loose. It gets easier after the first 10 stitches.'},
+  {id:'bpicot', n:'Picot edge', level:'Beginner', kind:'edge', rounds:[1,1],
+   about:'Tiny bobbles along the edge. Sweet, delicate and very easy.',
+   steps:['Join with a slip stitch and ch 1.','*Sc in the next 3 stitches, ch 3, then slip stitch into the 3rd chain from the hook (the first one you made)*; repeat around.','At each corner, work 3 sc in the corner stitch with a picot after the 2nd sc.','Join with a slip stitch and fasten off.'],
+   tip:'<b>Bigger bobbles:</b> chain 4 instead of 3 for each picot.'},
+  {id:'bshell', n:'Shell edge', level:'Beginner', kind:'edge', rounds:[1,1],
+   about:'Scalloped shells all the way around. The classic finishing touch.',
+   steps:['Join with a slip stitch, ch 1, and sc in the same stitch.','*Skip 2 stitches, 5 dc in the next stitch, skip 2 stitches, sc in the next stitch*; repeat around.','In each corner stitch, work 7 dc so the shell fans around the corner.','Join with a slip stitch to the first sc and fasten off.'],
+   tip:'<b>Doesn\'t divide evenly?</b> Each shell uses 6 stitches. If a side is a bit off, skip 1 or 3 stitches instead of 2 near the corner.'},
+  {id:'bruffle', n:'Ruffle edge', level:'Beginner', kind:'edge', rounds:[1,2],
+   about:'A frilly, wavy edge. Lovely on baby blankets and very quick.',
+   steps:['Join with a slip stitch and ch 3 (counts as a dc).','Work 2 dc into every stitch around. Use 3 dc per stitch for a very full ruffle.','Join with a slip stitch to the top of the ch-3.','For a second round, work 2 dc into every stitch again.'],
+   tip:'<b>Yarn warning:</b> ruffles eat yarn! Make sure you have plenty of the colour you rolled.'},
+  {id:'bfan', n:'Lacy fan edge', level:'Intermediate', kind:'edge', rounds:[1,1],
+   about:'Open, lacy fans with little spaces between the stitches. Elegant and heirloom-looking.',
+   steps:['Join with a slip stitch, ch 1, and sc in the same stitch.','*Skip 2 stitches, then in the next stitch work (dc, ch 1, dc, ch 1, dc, ch 1, dc). Skip 2 stitches, sc in the next stitch*; repeat around.','In each corner stitch, work (dc, ch 1) 5 times and then 1 more dc.','Join with a slip stitch to the first sc and fasten off.'],
+   tip:'<b>Tip:</b> Block it (pin it out damp and let it dry) to open the fans up beautifully.'}
+];
+
+/* =====================================================================
+   Hook & Hue v2 — app logic. Data tables (stitches, palettes, borders)
+   live in data.js. Everything saves to localStorage automatically.
+   ===================================================================== */
+const KEY='hh2', BAK='hh2-bak';
+const ACCENTS={teal:'#1F7A74',plum:'#7A3E9D',coral:'#D4553F',indigo:'#3F4FB0',moss:'#5E7F2E'};
+const MOODS=['all','warm','cool','earthy','pastel','bold','neutral'];
+const HEIGHTS={short:1,medium:1.35,tall:1.9};
+const TEXTURES={smooth:'v',ribbed:'rib',bumpy:'bump',posts:'post'};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const keep=(arr,f)=>{const r=arr.filter(f);return r.length?r:arr;};
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+
+/* ---------- icons ---------- */
+const ic=(p,x='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${x}>${p}</svg>`;
+const I={
+  dice:ic('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/>'),
+  reroll:ic('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
+  check:ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>','stroke-width="2.6"'),
+  chev:ic('<path d="M9 6l6 6-6 6"/>','class="chev" width="18" height="18"'),
+  down:ic('<path d="M6 9l6 6 6-6"/>','width="16" height="16"'),
+  lock:ic('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  unlock:ic('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.4-2"/>'),
+  heart:(on)=>ic('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',`fill="${on?'currentColor':'none'}"`),
+  gear:ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  plus:ic('<path d="M12 5v14M5 12h14"/>'),
+  close:ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+  cloud:ic('<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.5 4.3 4.3 0 0 0 7 18z"/>'),
+  tabMake:ic('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'),
+  tabBlanket:ic('<rect x="4" y="4" width="16" height="4" rx="1"/><rect x="4" y="10" width="16" height="4" rx="1"/><rect x="4" y="16" width="16" height="4" rx="1"/>'),
+  tabPal:ic('<circle cx="8" cy="9" r="4.5"/><circle cx="16" cy="9" r="4.5"/><circle cx="12" cy="15.5" r="4.5"/>'),
+  tabLearn:ic('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M9 8h7"/>'),
+  logo:ic('<path d="M5 19L19 5"/><path d="M17 3.5a2 2 0 0 1 3.5 3.5"/><path d="M4 12c3-1 5 1 8 0s5-3 8-2"/><path d="M4 16c3-1 5 1 8 0s5-3 8-2"/>'),
+  shuffle:ic('<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>')
+};
+const GENERIC_SYM=SV('<path d="M8 28c2-10 6-14 12-14s10 4 12 14"/><path d="M20 14v-4M14 34h12"/>');
+const symOf=id=>SYM[id]||GENERIC_SYM;
+
+/* ---------- state ---------- */
+const defRules=()=>({noRepeat:true,minR:2,maxR:10,rare:false,autoRoll:true,off:[]});
+const newProject=name=>({id:'p'+uid(),name,created:Date.now(),pal:'x0',cur:null,hist:[],border:[],outOf:[],goal:0,yarn:{w:'aran',sts:120,ball:200}});
+function normalize(o){
+  o=o||{};
+  const s=Object.assign({v:2,theme:'system',accent:'teal',customPals:[],customStitches:[],favs:[],projects:[],active:null,seen:false,t:0},o);
+  s.rules=Object.assign(defRules(),o.rules||{});
+  ['customPals','customStitches','favs','projects'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[];});
+  s.projects=s.projects.map(p=>{const q=Object.assign(newProject(p.name||'My blanket'),p);q.yarn=Object.assign({w:'aran',sts:120,ball:200},p.yarn||{});['hist','border','outOf'].forEach(k=>{if(!Array.isArray(q[k]))q[k]=[];});return q;});
+  if(!s.projects.length)s.projects.push(newProject('My chaos blanket'));
+  if(!s.projects.find(p=>p.id===s.active))s.active=s.projects[0].id;
+  if(!ACCENTS[s.accent])s.accent='teal';
+  return s;
+}
+function loadState(){try{const r=localStorage.getItem(KEY);if(r)return normalize(JSON.parse(r));}catch(e){}return normalize({});}
+let S=loadState();
+const UI={tab:'make',sheet:null,open:new Set(),pf:{size:'all',mood:'all'},bf:'all',bPick:null,learn:'stitches',setTab:'look',confirm:null,saveState:'saved',anim:null,showCode:false};
+
+const P=()=>S.projects.find(p=>p.id===S.active);
+const allPals=()=>[...ALL,...S.customPals];
+const palById=id=>allPals().find(p=>p.id===id);
+const curPal=()=>palById(P().pal)||TEN[0];
+const stitches=()=>[...CHAOS_ST,...S.customStitches];
+const stitchById=id=>stitches().find(s=>s.id===id)||CHAOS_ST[0];
+const stPool=()=>{const p=stitches().filter(s=>!S.rules.off.includes(s.id));return p.length?p:CHAOS_ST;};
+const lastSec=()=>P().hist[P().hist.length-1];
+const colName=(hex,palId)=>{const p=palById(palId);const i=p?p.c.indexOf(hex):-1;return (p&&p.cn&&p.cn[i])||(i>=0?'Colour '+(i+1):'Colour');};
+
+/* ---------- saving ---------- */
+let saveTimer=null,lastBak=0,savedAt=null;
+function writeNow(){
+  clearTimeout(saveTimer);
+  S.t=Date.now();
+  try{
+    localStorage.setItem(KEY,JSON.stringify(S));
+    savedAt=new Date();UI.saveState='saved';
+    if(Date.now()-lastBak>10*60*1000){
+      lastBak=Date.now();
+      let b=[];try{b=JSON.parse(localStorage.getItem(BAK)||'[]');}catch(e){}
+      b.unshift({t:Date.now(),d:JSON.stringify(S)});localStorage.setItem(BAK,JSON.stringify(b.slice(0,4)));
+    }
+  }catch(e){UI.saveState='fail';}
+  renderHeader();
+}
+function dirty(){UI.saveState='saving';renderHeader();clearTimeout(saveTimer);saveTimer=setTimeout(writeNow,400);}
+function commit(){dirty();render();}
+window.addEventListener('pagehide',()=>{if(UI.saveState==='saving')writeNow();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&UI.saveState==='saving')writeNow();});
+
+/* ---------- helpers ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),1700);}
+function askTwice(key,msg){ // two-tap confirm
+  if(UI.confirm===key){UI.confirm=null;return true;}
+  UI.confirm=key;render();redrawSheet();toast(msg||'Tap again to confirm');
+  clearTimeout(askTwice._t);askTwice._t=setTimeout(()=>{if(UI.confirm===key){UI.confirm=null;render();redrawSheet();}},3500);
+  return false;
+}
+const cf=key=>UI.confirm===key;
+function copyText(txt,msg){
+  try{navigator.clipboard.writeText(txt).then(()=>toast(msg||'Copied'),()=>toast('Press and hold to copy'));}catch(e){toast('Press and hold to copy');}
+}
+const fmtTime=d=>d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+
+/* ---------- rolling ---------- */
+function inStock(cols){return keep(cols.map((_,i)=>i),i=>!P().outOf.includes(cols[i]));}
+function rollColour(){
+  const cols=curPal().c,last=lastSec(),cur=P().cur;let o=inStock(cols);
+  if(S.rules.noRepeat&&last)o=keep(o,i=>cols[i]!==last.hex);
+  if(cur&&cur.hex&&cur.pal===P().pal)o=keep(o,i=>cols[i]!==cur.hex);
+  return pick(o);
+}
+function rollStitch(){
+  let pool=stPool().map(s=>s.id);const last=lastSec(),cur=P().cur;
+  if(S.rules.noRepeat&&last)pool=keep(pool,id=>id!==last.st);
+  if(cur&&cur.st)pool=keep(pool,id=>id!==cur.st);
+  return pick(pool);
+}
+function rollRows(){
+  const lo=Math.min(S.rules.minR,S.rules.maxR),hi=Math.max(S.rules.minR,S.rules.maxR),vals=[];
+  for(let r=lo;r<=hi;r++)vals.push(r);
+  const one=()=>{if(!S.rules.rare)return pick(vals);const ws=vals.map(r=>1/r),t=ws.reduce((a,b)=>a+b,0);let x=Math.random()*t;for(let i=0;i<vals.length;i++){x-=ws[i];if(x<=0)return vals[i];}return vals[vals.length-1];};
+  let r=one();const cur=P().cur;if(cur&&cur.rows===r&&vals.length>1)r=one();return r;
+}
+function rollAll(){
+  const p=P(),old=p.cur,lk=(old&&old.lock)||{};
+  const n={pal:p.pal,ci:null,hex:null,st:null,rows:null,done:0,lock:{...lk}};
+  if(lk.c&&old){n.ci=old.ci;n.hex=old.hex;n.pal=old.pal;}else{const i=rollColour();n.ci=i;n.hex=curPal().c[i];}
+  n.st=lk.s&&old?old.st:rollStitch();
+  n.rows=lk.r&&old?old.rows:rollRows();
+  p.cur=n;UI.anim='all';commit();UI.anim=null;
+}
+function rollOne(k){
+  const p=P(),c=p.cur;if(!c)return;
+  if(k==='c'){const i=rollColour();c.ci=i;c.pal=p.pal;c.hex=curPal().c[i];}
+  if(k==='s')c.st=rollStitch();
+  if(k==='r'){c.rows=rollRows();c.done=Math.min(c.done||0,c.rows);}
+  UI.anim=k;commit();UI.anim=null;
+}
+const sectionMetres=s=>{const y=P().yarn;return s.rows*(y.sts||0)*YARN_CM[y.w||'aran']*(YF[s.st]??(stitchById(s.st).h||1.2))/100;};
+
+/* ---------- previews ---------- */
+function granny(rings){
+  const size=200,total=rings.reduce((a,r)=>a+r.w,0),unit=(size/2-4)/total;let out='',r=size/2-4;
+  [...rings].reverse().forEach(ring=>{
+    const half=r,x=size/2-half,w=half*2,rad=Math.max(3,half*.12);
+    out+=`<rect x="${x}" y="${x}" width="${w}" height="${w}" rx="${rad}" fill="${ring.color}"/>`;
+    const mid=half-ring.w*unit/2;
+    if(mid>3){const mx=size/2-mid,mw=mid*2;
+      out+=`<rect x="${mx}" y="${mx}" width="${mw}" height="${mw}" rx="${Math.max(2,mid*.12)}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="${ring.w*unit*.55}" stroke-dasharray="2.5 4.5" stroke-linecap="round"/>`;
+      out+=`<rect x="${mx}" y="${mx}" width="${mw}" height="${mw}" rx="${Math.max(2,mid*.12)}" fill="none" stroke="rgba(0,0,0,.07)" stroke-width="${ring.w*unit*.55}" stroke-dasharray="1.5 5.5" stroke-dashoffset="3.5" stroke-linecap="round"/>`;}
+    r-=ring.w*unit;
+  });
+  return `<svg viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#fff"/>${out}</svg>`;
+}
+function grannyRings(c){
+  const n=c.length;
+  if(n>=5)return c.slice(0,8).map(color=>({color,w:1}));
+  if(n===3)return [{color:c[2],w:.9},{color:c[1],w:1},{color:c[0],w:1.3},{color:c[2],w:.45},{color:c[0],w:1.4}];
+  return [0,1,2,3,4].map(i=>({color:c[(n-1-(i%n))%n],w:1}));
+}
+function stripes(bands){
+  const id='s'+uid(),W=200,H=200,total=bands.reduce((a,b)=>a+b.w,0);let y=0,out='';
+  bands.forEach(b=>{const h=b.w/total*H;out+=`<rect x="0" y="${y}" width="${W}" height="${h+.5}" fill="${b.color}"/>`;y+=h;});
+  return `<svg viewBox="0 0 ${W} ${H}"><defs><pattern id="${id}a" width="9" height="6" patternUnits="userSpaceOnUse"><path d="M0.5 0.5L4.5 5L8.5 0.5" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.3"/></pattern><pattern id="${id}b" width="9" height="6" patternUnits="userSpaceOnUse"><path d="M0.5 1.6L4.5 6L8.5 1.6" fill="none" stroke="rgba(0,0,0,.08)" stroke-width="1"/></pattern></defs>${out}<rect width="${W}" height="${H}" fill="url(#${id}a)"/><rect width="${W}" height="${H}" fill="url(#${id}b)"/></svg>`;
+}
+function stripeBands(c){
+  const n=c.length,base=[3,2,1.2,2.5,1.5,3,1.2,2,2.5,1.5];
+  if(n>=10)return c.map((color,i)=>({color,w:base[i%10]}));
+  const reps=n>=5?2:n===4?3:4;let out=[];
+  for(let k=0;k<reps;k++)c.forEach((color,i)=>out.push({color,w:base[(i+k)%10]}));
+  return out;
+}
+function blanketSVG(){
+  const p=P(),secs=[...p.hist];if(p.cur)secs.push({...p.cur,pending:true});
+  if(!secs.length)return '';
+  const W=300,unit=5.2,id='b'+uid(),layers=p.border||[],thick=l=>l.kind==='edge'?7:l.rounds*3.6;
+  const PD=layers.reduce((a,l)=>a+thick(l),0);
+  const hs=secs.map(s=>{const st=stitchById(s.st);return {s,st,h:s.rows*(st.h||1)*unit};});
+  const H=hs.reduce((a,x)=>a+x.h,0),TW=W+2*PD,TH=H+2*PD;let frame='',inset=0;
+  for(let i=layers.length-1;i>=0;i--){const l=layers[i],t=thick(l);
+    if(l.kind==='edge'){const m=inset+t/2;frame+=`<rect x="${m}" y="${m}" width="${TW-2*m}" height="${TH-2*m}" fill="none" stroke="${l.hex}" stroke-width="${t*1.15}" stroke-dasharray="0.01 ${t*1.3}" stroke-linecap="round"/><rect x="${inset+t*.55}" y="${inset+t*.55}" width="${TW-2*inset-t*1.1}" height="${TH-2*inset-t*1.1}" fill="${l.hex}"/>`;}
+    else frame+=`<rect x="${inset}" y="${inset}" width="${TW-2*inset}" height="${TH-2*inset}" rx="${inset<1?3:1}" fill="${l.hex}"/><rect x="${inset}" y="${inset}" width="${TW-2*inset}" height="${TH-2*inset}" fill="url(#${id}v)"/>`;
+    inset+=t;}
+  let y=PD+H,out='';
+  hs.forEach(({s,st,h})=>{y-=h;const tex=TEXTURES[st.tex]||st.t||'v';
+    out+=`<g${s.pending?' opacity=".55"':''}><rect x="${PD}" y="${y}" width="${W}" height="${h+.4}" fill="${s.hex}"/><rect x="${PD}" y="${y}" width="${W}" height="${h}" fill="url(#${id}${tex})"/>`;
+    const rh=h/s.rows;for(let i=1;i<s.rows;i++)out+=`<line x1="${PD}" x2="${PD+W}" y1="${y+i*rh}" y2="${y+i*rh}" stroke="rgba(0,0,0,.07)" stroke-width=".8"/>`;
+    if(s.pending)out+=`<rect x="${PD+1.5}" y="${y+1.5}" width="${W-3}" height="${h-3}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/><rect x="${PD+1.5}" y="${y+1.5}" width="${W-3}" height="${h-3}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1" stroke-dasharray="6 5"/>`;
+    out+='</g>';});
+  return `<svg viewBox="0 0 ${TW} ${TH}"><defs>
+    <pattern id="${id}v" width="9" height="6" patternUnits="userSpaceOnUse"><path d="M.5 .5L4.5 5L8.5 .5" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/></pattern>
+    <pattern id="${id}post" width="7" height="10" patternUnits="userSpaceOnUse"><path d="M3.5 1v8" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-linecap="round"/></pattern>
+    <pattern id="${id}rib" width="10" height="5" patternUnits="userSpaceOnUse"><path d="M0 4.2h10" stroke="rgba(0,0,0,.12)" stroke-width="1.2"/><path d="M0 1.5h10" stroke="rgba(255,255,255,.18)" stroke-width="1"/></pattern>
+    <pattern id="${id}bump" width="8" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="rgba(255,255,255,.25)"/><circle cx="6" cy="5.5" r="1.4" fill="rgba(0,0,0,.08)"/></pattern>
+  </defs>${frame}${out}</svg>`;
+}
+
+/* ---------- borders ---------- */
+const bById=id=>BORDERS.find(b=>b.id===id)||BORDERS[0];
+const roundsText=b=>b.kind==='edge'?'Edge · final round':`Band · ${b.rounds[0]}–${b.rounds[1]} rounds`;
+function borderColour(avoid){const cols=curPal().c;return cols[pick(keep(inStock(cols),i=>!avoid.includes(cols[i])))];}
+function rollLayer(kind,avoidHex,avoidIds){const b=pick(keep(BORDERS.filter(x=>x.kind===kind),x=>!avoidIds.includes(x.id)));return {kind,b:b.id,hex:borderColour(avoidHex),rounds:b.rounds[0]+Math.floor(Math.random()*(b.rounds[1]-b.rounds[0]+1)),done:false};}
+function rollBorder(){
+  const p=P(),n=pick([1,2,2,3]),layers=[];let avoid=[];
+  if(p.hist.length)avoid=[p.hist[0].hex,lastSec().hex];
+  for(let i=0;i<n;i++){const L=rollLayer('band',avoid,layers.map(l=>l.b));layers.push(L);avoid=[L.hex];}
+  if(Math.random()<.8)layers.push(rollLayer('edge',avoid,[]));
+  p.border=layers;commit();
+}
+function rerollLayer(i){
+  const p=P(),L=p.border[i],a=[L.hex,p.border[i-1]&&p.border[i-1].hex,p.border[i+1]&&p.border[i+1].hex].filter(Boolean);
+  if(i===0&&p.hist.length)a.push(p.hist[0].hex,lastSec().hex);
+  p.border[i]=rollLayer(L.kind,a,p.border.map(l=>l.b));commit();
+}
+
+/* ---------- views ---------- */
+function stitchCard(s,custom){
+  const full=STITCHES.find(x=>x.id===s.id),open=UI.open.has('s'+s.id);
+  const body=full?`<p>${full.about}</p><ol class="steps">${full.steps.map(x=>`<li>${x}</li>`).join('')}</ol><div class="tip">${full.tip}</div>`
+    :`<p>Each row: ${esc(s.row||'No instructions yet.')}</p>${custom?`<button class="btn sm" data-a="editStitch" data-v="${s.id}">Edit this stitch</button>`:''}`;
+  const abbr=full?(full.abbr!=='—'?`<span class="abbr">${esc(full.abbr)}</span>`:''):`<span class="abbr">${esc(s.a)}</span>`;
+  return `<div class="card acc${open?' open':''}" data-k="s${s.id}"><button class="head" data-a="acc"><span class="sym">${symOf(s.id)}</span><span class="grow"><div class="nm">${esc(full?full.name:s.n)}</div><div class="mt">${abbr}${esc(full?full.meta:(custom?'Your own stitch':''))}</div></span>${I.chev}</button><div class="body">${body}</div></div>`;
+}
+function renderLearn(){
+  let h=`<div class="seg" style="margin:12px 0 4px"><button class="${UI.learn==='stitches'?'on':''}" data-a="learn" data-v="stitches">Stitches</button><button class="${UI.learn==='borders'?'on':''}" data-a="learn" data-v="borders">Borders</button></div>`;
+  if(UI.learn==='stitches'){
+    h+=`<div class="sec-h">Your stitches <small>used when you roll</small></div>`;
+    h+=S.customStitches.map(s=>stitchCard(s,true)).join('');
+    h+=`<button class="btn full" data-a="newStitch">${I.plus}Add your own stitch</button>`;
+    [['Start','Getting started'],['Basic','The core stitches'],['Next','Next steps'],['Texture','Blanket & texture stitches']].forEach(([lv,label])=>{
+      h+=`<div class="sec-h">${label}</div>`+STITCHES.filter(s=>s.level===lv).map(s=>stitchCard(s)).join('');
+    });
+    h+=`<div class="sec-h">Turning chain heights</div><div class="card pad sm"><div class="row" style="justify-content:space-between"><span><span class="abbr">sc</span>Single</span><b>ch 1</b></div><div class="row" style="justify-content:space-between;margin-top:8px"><span><span class="abbr">hdc</span>Half double</span><b>ch 2</b></div><div class="row" style="justify-content:space-between;margin-top:8px"><span><span class="abbr">dc</span>Double</span><b>ch 3</b></div><div class="row" style="justify-content:space-between;margin-top:8px"><span><span class="abbr">tr</span>Treble</span><b>ch 4</b></div></div>`;
+    h+=`<div class="sec-h">Handy abbreviations</div><div class="card pad sm" style="line-height:1.9"><span class="abbr">yo</span>yarn over &nbsp; <span class="abbr">st</span>stitch &nbsp; <span class="abbr">sk</span>skip &nbsp; <span class="abbr">rep</span>repeat &nbsp; <span class="abbr">RS/WS</span>right/wrong side &nbsp; <span class="abbr">[ ] * *</span>repeat the section</div>`;
+  }else{
+    const list=BORDERS.filter(b=>UI.bf==='all'||b.level===UI.bf),pk=UI.bPick&&bById(UI.bPick);
+    h+=`<div class="card pad" style="margin-top:12px"><div class="muted" style="text-align:center;font-size:15px">Can't decide? Roll a random border for any project.</div><button class="bigroll" data-a="bSurprise">${I.dice}Surprise me</button>${pk?`<div class="rowins" style="text-align:center">You rolled <b>${esc(pk.n)}</b> (${pk.level}). It's open below.</div>`:''}</div>
+    <div class="tip" style="margin-top:12px">${BASE_TIP}</div>
+    <div class="chips" style="margin-top:12px">${['all','Beginner','Intermediate'].map(m=>`<button class="chip${m===UI.bf?' on':''}" data-a="bFilter" data-v="${m}">${m==='all'?'All':m}</button>`).join('')}</div>`;
+    const card=b=>`<div class="card acc${UI.open.has('b'+b.id)?' open':''}" data-k="b${b.id}"><button class="head" data-a="acc"><span class="sym">${BSYM[b.id]}</span><span class="grow"><div class="nm">${esc(b.n)}</div><div class="mt"><span class="lvl">${b.level}</span>${roundsText(b)}</div></span>${I.chev}</button><div class="body"><p>${b.about}</p><ol class="steps">${b.steps.map(x=>`<li>${x}</li>`).join('')}</ol><div class="tip">${b.tip}</div></div></div>`;
+    const band=list.filter(b=>b.kind==='band'),edge=list.filter(b=>b.kind==='edge');
+    if(band.length)h+=`<div class="sec-h">Bands <small>build up as many rounds as you like</small></div>${band.map(card).join('')}`;
+    if(edge.length)h+=`<div class="sec-h">Edges <small>the final, decorative round</small></div>${edge.map(card).join('')}`;
+  }
+  $('#v-learn').innerHTML=h;
+}
+
+function palCard(p){
+  const use=P().pal===p.id,fav=S.favs.includes(p.id);
+  return `<div class="card pcard${use?' use':''}"><button class="open" data-a="palOpen" data-v="${p.id}"><div class="strip">${p.c.map(c=>`<span style="background:${c}"></span>`).join('')}</div><div class="pn">${esc(p.n)}${use?'<span class="badge">In use</span>':''}</div><div class="pm">${p.c.length} colours · ${(p.m||[]).map(x=>x[0].toUpperCase()+x.slice(1)).join(' · ')}</div></button><button class="fav${fav?' on':''}" data-a="fav" data-v="${p.id}" aria-label="Favourite">${I.heart(fav)}</button></div>`;
+}
+function renderPalettes(){
+  const f=UI.pf;
+  const sizes=['all','3','5','10','15','fav','mine'],sl={all:'All sizes',fav:'Favourites',mine:'Mine'};
+  let list=allPals();
+  if(f.size==='fav')list=list.filter(p=>S.favs.includes(p.id));
+  else if(f.size==='mine')list=S.customPals;
+  else if(f.size!=='all')list=list.filter(p=>p.c.length===+f.size&&!p.id.startsWith('c'));
+  if(f.mood!=='all')list=list.filter(p=>(p.m||[]).includes(f.mood));
+  let h=`<div class="row" style="margin:12px 0 4px"><div class="grow"><b style="font-family:var(--f-display);font-size:20px">Colour palettes</b><div class="sm muted">Pick one to roll from, or make your own from the yarn you own.</div></div><button class="btn pri sm" data-a="newPal">${I.plus}New</button></div>
+  <div class="chips" style="margin-top:8px">${sizes.map(s=>`<button class="chip${f.size===s?' on':''}" data-a="pfSize" data-v="${s}">${sl[s]||s+' colours'}</button>`).join('')}</div>
+  <div class="chips">${MOODS.map(m=>`<button class="chip soft${f.mood===m?' on':''}" data-a="pfMood" data-v="${m}">${m==='all'?'Any mood':m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div>`;
+  h+=list.length?`<div class="pgrid">${list.map(palCard).join('')}</div>`:`<div class="empty">${f.size==='fav'?'No favourites yet. Tap the heart on any palette.':f.size==='mine'?'You haven\'t made a palette yet. Tap New to build one from your own yarn.':'Nothing matches those filters.'}</div>`;
+  $('#v-palettes').innerHTML=h;
+}
+
+function rollCard(){
+  const p=P(),cur=p.cur,pal=curPal();
+  let h=`<div class="card pad"><div class="next-l">Section ${p.hist.length+1} · up next</div>`;
+  if(cur){
+    const st=stitchById(cur.st),lk=cur.lock||{},cls=k=>(UI.anim==='all'||UI.anim===k)?' pop':'';
+    const done=cur.done||0,full=done>=cur.rows,cn=colName(cur.hex,cur.pal);
+    const tb=(k)=>`<button class="tb l${lk[k]?' on':''}" data-a="lock" data-v="${k}" aria-label="${lk[k]?'Unlock':'Lock'}">${lk[k]?I.lock:I.unlock}</button><button class="tb r" data-a="reroll" data-v="${k}" aria-label="Re-roll">${I.reroll}</button>`;
+    h+=`<div class="tiles">
+      <div class="tile${lk.c?' locked':''}${cls('c')}">${tb('c')}<div class="lbl">Colour</div><div class="ball" style="background:${cur.hex}"></div><div class="small">${esc(cn)}<br>${cur.hex}</div></div>
+      <div class="tile${lk.s?' locked':''}${cls('s')}">${tb('s')}<div class="lbl">Stitch</div><div class="mid">${esc(st.n)}</div><div class="small"><span class="abbr" style="margin:0">${esc(st.a)}</span></div></div>
+      <div class="tile${lk.r?' locked':''}${cls('r')}">${tb('r')}<div class="lbl">Rows</div><div class="big">${cur.rows}</div><div class="small">rows</div></div></div>
+    <div class="xs muted" style="margin-top:8px">Lock a tile to keep it when you re-roll all.</div>
+    <div class="counter${full?' full':''}"><button class="cnt-minus" data-a="rowMinus" aria-label="Take off a row"${done?'':' disabled'}>−</button>
+      <button class="cnt-main" data-a="rowPlus">${full?`<div class="cnt-big">${I.check}Section finished</div><div class="cnt-sub">All ${cur.rows} rows done. Tap "Crocheted it".</div>`:`<div class="cnt-big">Row ${done+1} <span>of ${cur.rows}</span></div><div class="cnt-sub">Tap here each time you finish a row</div>`}<div class="cnt-bar"><i style="width:${Math.min(100,done/cur.rows*100)}%"></i></div></button></div>
+    <div class="rowins"><b>Each row:</b> ${esc(st.row||'')}</div>`;
+    const full2=STITCHES.find(s=>s.id===st.id);
+    if(full2)h+=`<div class="howto acc${UI.open.has('h')?' open':''}" data-k="h"><button class="head" data-a="acc" style="padding:10px 12px"><span class="sym" style="width:40px;height:40px;border-radius:11px">${symOf(full2.id)}</span><span class="grow nm" style="font-size:15px">How to make this stitch</span>${I.chev}</button><div class="body" style="padding:0 14px 14px"><p>${full2.about}</p><ol class="steps">${full2.steps.map(x=>`<li>${x}</li>`).join('')}</ol><div class="tip">${full2.tip}</div></div></div>`;
+    if(cur.pal!==p.pal)h+=`<div class="xs muted" style="margin-top:8px">This colour is from ${esc((palById(cur.pal)||{}).n||'another palette')}. Re-roll the colour to use ${esc(pal.n)}.</div>`;
+    if(p.outOf.includes(cur.hex))h+=`<div class="xs" style="color:var(--bad);margin-top:8px">You marked this colour as out of stock. Re-roll the colour to skip it.</div>`;
+    h+=`<div class="btns"><button class="btn" data-a="rollAll">${I.dice}Re-roll all</button><button class="btn pri${full?' ready':''}" data-a="done">${I.check}Crocheted it</button></div>`;
+  }else{
+    h+=`<div class="muted" style="text-align:center;padding:22px 8px 4px;font-size:15px">Roll for your next <b style="color:var(--ink)">colour</b>, <b style="color:var(--ink)">stitch</b> and <b style="color:var(--ink)">row count</b> (${Math.min(S.rules.minR,S.rules.maxR)}–${Math.max(S.rules.minR,S.rules.maxR)} rows).</div><button class="bigroll" data-a="rollAll">${I.dice}Roll the dice</button><button class="link" style="width:100%;text-align:center;margin-top:4px" data-a="addSec">+ Add a section I've already crocheted</button>`;
+  }
+  return h+'</div>';
+}
+function miniPreview(){
+  const p=P();
+  if(!p.hist.length&&!p.cur)return `<div class="card"><div class="empty" style="padding:34px 20px">Your blanket appears here, newest section on top, as you roll and crochet.</div></div>`;
+  const rows=p.hist.reduce((a,s)=>a+s.rows,0);
+  return `<div class="card"><div class="pad blanket-svg">${blanketSVG()}</div><div class="stats"><div><b>${p.hist.length}</b><span>sections</span></div><div><b>${rows}</b><span>rows</span></div><div><b>${new Set(p.hist.map(s=>s.st)).size}</b><span>stitches used</span></div></div>${p.cur?'<div class="cap" style="padding-bottom:12px;margin-top:-6px">The faded section at the top is the one you are working on</div>':''}</div>`;
+}
+function renderMake(){
+  const p=P(),pal=curPal(),r=S.rules;
+  const lo=Math.min(r.minR,r.maxR),hi=Math.max(r.minR,r.maxR);
+  const pre=(a,b,n)=>`<button class="chip${lo===a&&hi===b?' on':''}" data-a="preset" data-v="${a}-${b}">${n} ${a}–${b}</button>`;
+  let h='';
+  if(needsInstallHint())h+=`<div class="card welcome" style="margin:12px 0 0;background:var(--accent-soft)"><h3>Put this on your Home Screen first</h3><div class="sm">Tap the <b>Share</b> button in Safari (the square with an arrow), then <b>Add to Home Screen</b>. Open it from the new icon from then on.</div><div class="sm muted">Do this before you start. Your blankets are saved inside whichever one you use, and the icon is the one that keeps them safe.</div><div class="btns" style="margin-top:6px"><button class="btn sm" data-a="hintOff">Already done</button></div></div>`;
+  if(!S.seen)h+=`<div class="card welcome" style="margin:12px 0 0"><h3>Welcome to Hook &amp; Hue</h3><ol><li>Pick a colour palette (or make one from your own yarn).</li><li>Roll the dice for a colour, a stitch and a row count.</li><li>Tap to count rows, then tap "Crocheted it".</li></ol><div class="sm muted">Everything saves automatically on this device. Use the cloud button at the top to save right now, or Settings to make a backup file.</div><div class="btns" style="margin-top:6px"><button class="btn pri sm" data-a="seen">Got it</button></div></div>`;
+  h+=`<div class="make-grid" style="margin-top:12px"><div class="col">
+    <div class="card palbar"><div class="palbar-top"><div class="grow"><div class="palbar-n">${esc(pal.n)}</div><div class="xs muted">${pal.c.length} colours · tap one to mark it out of stock</div></div><button class="btn sm" data-a="tab" data-v="palettes">Change</button></div>
+      <div class="dots">${pal.c.map((c,i)=>`<button class="dot${p.outOf.includes(c)?' out':''}" data-a="stock" data-v="${c}" style="--c:${c}" aria-label="${esc((pal.cn&&pal.cn[i])||'Colour '+(i+1))} ${c}"></button>`).join('')}</div>
+      ${p.outOf.some(c=>pal.c.includes(c))?`<div class="sm muted" style="margin-top:10px">${p.outOf.filter(c=>pal.c.includes(c)).length} out of stock, skipped when rolling. <button class="link" style="padding:0" data-a="restock">Mark all in stock</button></div>`:''}
+    </div>
+    ${rollCard()}
+    <div><div class="chips"><button class="chip" disabled style="background:none;box-shadow:none;padding-left:2px">Chaos</button>${pre(1,4,'Busy')}${pre(2,10,'Classic')}${pre(5,15,'Chunky')}<button class="chip" data-a="openSettings" data-v="rolling">Custom…</button></div></div>
+  </div><div class="col sticky"><div class="sec-h" style="margin:0 2px">Your blanket so far<small><button class="link" style="padding:0" data-a="tab" data-v="blanket">Details</button></small></div>${miniPreview()}</div></div>`;
+  $('#v-make').innerHTML=h;
+}
+
+function statsHTML(rows){
+  const p=P(),pct=n=>Math.round(n/rows*100),colours={},sts={};
+  p.hist.forEach(s=>{const m=sectionMetres(s);
+    const c=colours[s.hex]=colours[s.hex]||{rows:0,secs:0,m:0,name:colName(s.hex,s.pal)};c.rows+=s.rows;c.secs++;c.m+=m;
+    const t=sts[s.st]=sts[s.st]||{rows:0,secs:0,m:0};t.rows+=s.rows;t.secs++;t.m+=m;});
+  const showM=p.yarn.sts>0;
+  const bar=(label,lead,v,col)=>`<div class="bar-row">${lead}<div class="grow"><div class="bar-top"><span>${label}</span><span>${pct(v.rows)}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,pct(v.rows))}%;background:${col}"></div></div><div class="xs muted">${v.rows} rows · ${v.secs} section${v.secs>1?'s':''}${showM?` · ≈ ${Math.round(v.m)} m`:''}</div></div></div>`;
+  const cR=Object.entries(colours).sort((a,b)=>b[1].rows-a[1].rows).map(([hex,v])=>bar(`${esc(v.name)} <span class="muted" style="font-weight:400">${hex}</span>`,`<span class="dot sm2" style="--c:${hex}"></span>`,v,hex)).join('');
+  const sR=Object.entries(sts).sort((a,b)=>b[1].rows-a[1].rows).map(([id,v])=>bar(esc(stitchById(id).n),`<span class="sym mini">${symOf(id)}</span>`,v,'var(--accent)')).join('');
+  const pal=curPal(),used=new Set(p.hist.map(s=>s.hex)),wc=pal.c.filter(c=>!used.has(c));
+  const us=new Set(p.hist.map(s=>s.st)),ws=stPool().filter(s=>!us.has(s.id));
+  const totalM=p.hist.reduce((a,s)=>a+sectionMetres(s),0),ball=p.yarn.ball||0;
+  let h='';
+  if(showM)h+=`<div class="card"><div class="stat-h">Yarn used <span>rough estimate</span></div><div class="stats"><div><b>≈ ${Math.round(totalM)} m</b><span>so far</span></div>${ball?`<div><b>≈ ${(totalM/ball).toFixed(1)}</b><span>balls of ${ball} m</span></div>`:''}<div><b>${p.yarn.sts}</b><span>stitches wide</span></div></div><div class="waiting" style="margin-top:0">Based on ${YARN_NAMES[p.yarn.w]} yarn. Tension varies a lot, so treat this as a guide and buy a little extra. Change it in Settings.</div></div>`;
+  h+=`<div class="card"><div class="stat-h">Colours <span>share of rows</span></div>${cR}${wc.length?`<div class="waiting">Not used yet from ${esc(pal.n)}: ${wc.map(c=>`<span class="dot sm2" style="--c:${c}" title="${c}"></span>`).join('')}</div>`:`<div class="waiting">Every colour in ${esc(pal.n)} has appeared.</div>`}</div>
+  <div class="card"><div class="stat-h">Stitches <span>share of rows</span></div>${sR}${ws.length?`<div class="waiting" style="display:block">Not used yet: ${ws.map(s=>esc(s.n)).join(', ')}</div>`:`<div class="waiting">Every stitch in your mix has appeared.</div>`}</div>`;
+  return h;
+}
+function borderSection(rows){
+  const p=P(),hit=p.goal>0&&rows>=p.goal;
+  let h=`<div class="sec-h">Border</div><div class="card pad${hit?' goal-hit':''}">`;
+  if(hit)h+=`<div class="banner" style="margin-bottom:12px">You've reached your ${p.goal}-row goal. Time to finish it off!</div>`;
+  if(!p.border.length)h+=`<div class="muted" style="text-align:center;font-size:15px">When your blanket's finished, roll a random border. Patterns come from the Borders guide and colours from <b style="color:var(--ink)">${esc(curPal().n)}</b>.</div><button class="bigroll" data-a="bRollAll">${I.dice}Roll a border</button>`;
+  else{
+    h+=`<div class="tip" style="margin-bottom:12px">${BASE_TIP}</div><div class="next-l" style="margin-bottom:8px">Work from the inside out</div>`;
+    p.border.forEach((l,i)=>{const b=bById(l.b);
+      h+=`<div class="blayer${l.open?' open':''}${l.done?' isdone':''}"><div class="bl-row"><button class="tick${l.done?' on':''}" data-a="bTick" data-v="${i}" aria-label="Mark done">${I.check}</button><span class="dot sm2" style="--c:${l.hex}"></span><button class="grow" data-a="bOpen" data-v="${i}"><span class="nm" style="display:block;font-weight:700;font-size:15px">${i+1}. ${esc(b.n)}</span><span class="xs muted" style="display:block">${b.kind==='edge'?'Final edge':`${l.rounds} round${l.rounds>1?'s':''}`} · ${b.level} · ${l.hex}</span></button><button class="ibtn" data-a="bReroll" data-v="${i}" aria-label="Re-roll this layer">${I.reroll}</button></div><div class="body"><p>${b.about}</p><ol class="steps">${b.steps.map(x=>`<li>${x}</li>`).join('')}</ol><div class="tip">${b.tip}</div></div></div>`;});
+    h+=`<div class="btns"><button class="btn" data-a="bRollAll">${I.dice}Re-roll border</button><button class="btn" data-a="bClear">Clear border</button></div>`;
+  }
+  return h+'</div>';
+}
+function renderBlanket(){
+  const p=P(),rows=p.hist.reduce((a,s)=>a+s.rows,0);
+  let h='';
+  if(!p.hist.length&&!p.cur){
+    h=`<div class="card" style="margin-top:12px"><div class="empty">Nothing here yet.<br>Roll your first section on the Make tab, or add sections you've already crocheted.</div><div class="btns" style="padding:0 16px 20px"><button class="btn pri" data-a="tab" data-v="make">Go to Make</button><button class="btn" data-a="addSec">Add a finished section</button></div></div>`;
+  }else{
+    const g=p.goal,gp=g?Math.min(100,Math.round(rows/g*100)):0;
+    h+=`<div class="sec-h">${esc(p.name)}</div><div class="card"><div class="pad blanket-svg" style="max-width:560px;margin:0 auto">${blanketSVG()}</div><div class="stats"><div><b>${p.hist.length}</b><span>sections</span></div><div><b>${rows}</b><span>rows</span></div><div><b>${new Set(p.hist.map(s=>s.st)).size}</b><span>stitches used</span></div></div>
+      ${g?`<div style="padding:0 16px 16px"><div class="bar-top"><span>Goal: ${g} rows</span><b>${gp}%</b></div><div class="bar-track"><div class="bar-fill" style="width:${gp}%;background:var(--good)"></div></div><div class="xs muted">${rows>=g?'Goal reached!':`${g-rows} rows to go`}</div></div>`:`<div class="sm muted" style="padding:0 16px 14px;text-align:center">Set a row goal in Settings to track progress.</div>`}</div>`;
+    if(p.hist.length){
+      h+=`<div class="sec-h">Sections <small>tap one to change it</small></div><div class="card"><ul class="log">${p.hist.map((s,i)=>`<li data-i="${i}"><button data-a="editSec" data-v="${i}"><span class="n">${i+1}</span><span class="dot sm2" style="--c:${s.hex}"></span>${esc(stitchById(s.st).n)}<span class="r">${s.rows} rows</span></button></li>`).reverse().join('')}</ul><div class="row sep" style="justify-content:space-between;padding:0 8px"><button class="link" data-a="undo">Undo last</button><button class="link" data-a="addSec">+ Add a section</button></div></div>`;
+      h+=borderSection(rows)+`<div class="sec-h">Stats</div>`+statsHTML(rows);
+    }
+  }
+  h+=`<div class="tip" style="margin-top:16px"><b>Before you start:</b> chain an <b>even</b> number of stitches. Every stitch here keeps the same count on an even number, so your edges stay straight. For clean colour changes, switch to the new colour on the last yarn over of the previous row.</div>`;
+  $('#v-blanket').innerHTML=h;
+}
+
+/* ---------- header / chrome ---------- */
+function renderHeader(){
+  const p=P(),rows=p.hist.reduce((a,s)=>a+s.rows,0);
+  const st=UI.saveState,label=st==='saving'?'Saving…':st==='fail'?'Not saved':('Saved'+(savedAt?' '+fmtTime(savedAt):''));
+  $('#hdr').innerHTML=`<div class="wrap"><button class="proj" data-a="projects"><span class="logo">${I.logo}</span><span class="proj-t"><span class="proj-n">${esc(p.name)} ${I.down}</span><span class="proj-s">${p.hist.length} sections · ${rows} rows</span></span></button>
+  <button class="chip-save ${st==='saved'?'ok':st==='fail'?'fail':''}" data-a="saveNow" aria-label="Save now">${I.cloud}<span>${label}</span></button>
+  <button class="ibtn" data-a="openSettings" data-v="look" aria-label="Settings">${I.gear}</button></div>`;
+}
+function applyTheme(){
+  const r=document.documentElement;
+  if(S.theme==='system')r.removeAttribute('data-theme');else r.setAttribute('data-theme',S.theme);
+  r.style.setProperty('--accent-base',ACCENTS[S.accent]);
+}
+const TABS=[['make','Make',I.tabMake],['blanket','Blanket',I.tabBlanket],['palettes','Palettes',I.tabPal],['learn','Learn',I.tabLearn]];
+function renderNav(){$('#tabs').innerHTML=`<div class="wrap">${TABS.map(([k,l,i])=>`<button data-a="tab" data-v="${k}" class="${UI.tab===k?'on':''}" aria-label="${l}">${i}${l}</button>`).join('')}</div>`;}
+function render(){
+  applyTheme();renderHeader();renderNav();
+  const fns={make:renderMake,blanket:renderBlanket,palettes:renderPalettes,learn:renderLearn};
+  const y=window.scrollY,chipsX=[...document.querySelectorAll('.view.on .chips')].map(c=>c.scrollLeft);
+  fns[UI.tab]();
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+UI.tab));
+  document.querySelectorAll('.view.on .chips').forEach((c,i)=>{c.scrollLeft=chipsX[i]||0;});
+  window.scrollTo(0,y);
+}
+function setTab(t,scroll){
+  if(!['make','blanket','palettes','learn'].includes(t))t='make';
+  UI.tab=t;render();if(scroll!==false)window.scrollTo(0,0);
+}
+
+/* ---------- sheets ---------- */
+function openSheet(s){UI.sheet=s;drawSheet();$('#scrim').classList.add('on');$('#sheet').classList.add('on');$('#sheet').scrollTop=0;}
+function closeSheet(){UI.sheet=null;UI.confirm=null;$('#scrim').classList.remove('on');$('#sheet').classList.remove('on');}
+function redrawSheet(){if(UI.sheet){const y=$('#sheet').scrollTop;drawSheet();$('#sheet').scrollTop=y;}}
+const shTop=(title,sub)=>`<div class="grab"></div><div class="sh-top"><h2>${title}${sub?`<div class="sub">${sub}</div>`:''}</h2><button class="ibtn" data-a="close" aria-label="Close" style="background:var(--surface2)">${I.close}</button></div>`;
+function drawSheet(){
+  const s=UI.sheet;if(!s)return;
+  const fn={pal:shPal,palEdit:shPalEdit,sec:shSec,stitch:shStitch,settings:shSettings,projects:shProjects}[s.t];
+  $('#sheet').innerHTML=fn(s.d||{});
+}
+/* palette detail */
+function shPal(d){
+  const p=palById(d.id);if(!p)return '';const c=d.order.map(i=>p.c[i]),fav=S.favs.includes(p.id),mine=p.id.startsWith('c'),use=P().pal===p.id;
+  const role=i=>p.c.length===3?ROLES3[i]:((p.cn&&p.cn[p.c.indexOf(c[i])])||('Colour '+(i+1)));
+  return shTop(esc(p.n),`${p.c.length} colours · ${(p.m||[]).join(' · ')}`)+
+  `<div class="previews"><div class="card">${granny(grannyRings(c))}<div class="cap">Granny square</div></div><div class="card">${stripes(stripeBands(c))}<div class="cap">Striped blanket</div></div></div>
+  <div class="card sw-list">${c.map((x,i)=>`<button class="sw" data-a="copy" data-v="${x}"><span class="dot" style="--c:${x}"></span><span class="sw-hex">${x}<span class="sw-role">${esc(role(i))}</span></span><span class="copy">Copy</span></button>`).join('')}</div>
+  <div class="btns"><button class="btn" data-a="shuffle">${I.shuffle}Shuffle order</button><button class="btn" data-a="fav" data-v="${p.id}">${I.heart(fav)}${fav?'Saved':'Favourite'}</button></div>
+  <div class="btns"><button class="btn pri" data-a="usePal" data-v="${p.id}"${use?' disabled':''}>${use?'In use for this blanket':'Use for my blanket'}</button><button class="btn" data-a="${mine?'editPal':'copyPal'}" data-v="${p.id}">${mine?'Edit palette':'Make an editable copy'}</button></div>
+  <p class="sm muted" style="text-align:center;margin-top:12px">Shuffle to try the colours in different rounds and stripes. Take the hex codes to the yarn shop to match shades.</p>`;
+}
+const ROLES3=['Main · about 60%','Secondary · about 30%','Accent · about 10%'];
+/* palette editor */
+function shPalEdit(d){
+  const e=d;
+  return shTop(e.id?'Edit palette':'New palette','Add the colours you actually have. 2 to 20 colours.')+
+  `<label class="field" style="padding:12px 0 8px"><span>Name</span><input type="text" id="pe-name" data-in="pname" value="${esc(e.n)}" placeholder="e.g. My stash" maxlength="40"></label>
+  <div class="card pad">${e.c.map((c,i)=>`<div class="pe-row"><input type="color" value="${c.toLowerCase()}" data-in="pcol" data-i="${i}" aria-label="Colour ${i+1}"><input type="text" class="hex" value="${c}" data-in="phex" data-i="${i}" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Hex ${i+1}"><input type="text" class="cn" value="${esc(e.cn[i]||'')}" data-in="pcn" data-i="${i}" placeholder="Yarn name (optional)" maxlength="40"><button class="x" data-a="peDel" data-v="${i}" aria-label="Remove colour"${e.c.length<=2?' disabled style="opacity:.3"':''}>${I.close}</button></div>`).join('')}
+  <div class="strip sm3" id="peStrip" style="margin-top:12px">${e.c.map(c=>`<span style="background:${c}"></span>`).join('')}</div>
+  <div class="btns"><button class="btn sm" data-a="peAdd"${e.c.length>=20?' disabled':''}>${I.plus}Add colour</button><button class="btn sm" data-a="peFrom">Start from current palette</button></div></div>
+  <div class="btns" style="margin-top:16px">${e.id?`<button class="btn danger" data-a="peDelete">${cf('pedel')?'Tap again to delete':'Delete'}</button>`:''}<button class="btn pri" data-a="peSave">${I.check}Save palette</button></div>`;
+}
+/* section add/edit */
+function shSec(d){
+  const pal=palById(d.pal)||curPal();
+  return shTop(d.i==null?'Add a section':`Edit section ${d.i+1}`,d.i==null?`Add sections in the order you crocheted them, oldest first. Colours are from ${esc(pal.n)}.`:`Colours from ${esc(pal.n)}.`)+
+  `<div class="card"><div class="set-h">Colour</div><div class="dots" style="padding:0 16px 14px">${pal.c.map(c=>`<button class="dot${d.hex===c?' sel':''}" data-a="secCol" data-v="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('')}</div>
+  <label class="field sep" style="padding-top:12px"><span>Stitch</span><select id="sec-st" data-in="secst">${stitches().map(s=>`<option value="${s.id}"${d.st===s.id?' selected':''}>${esc(s.n)}</option>`).join('')}</select></label>
+  <div style="display:flex;padding:8px 16px 16px"><div class="stepper"><span>Rows</span><button data-a="secRows" data-v="-1">−</button><b>${d.rows}</b><button data-a="secRows" data-v="1">+</button></div></div></div>
+  <div class="btns">${d.i!=null?`<button class="btn danger" data-a="secDel">${cf('secdel')?'Tap again to remove':'Remove section'}</button>`:`<button class="btn" data-a="close">Done</button>`}<button class="btn pri" data-a="secSave">${I.check}${d.i==null?`Add section ${P().hist.length+1}`:'Save changes'}</button></div>`;
+}
+/* custom stitch */
+function shStitch(d){
+  return shTop(d.id?'Edit your stitch':'Add your own stitch','It joins the roll like any other stitch.')+
+  `<div class="card"><label class="field"><span>Name</span><input type="text" id="st-n" data-in="stn" value="${esc(d.n)}" placeholder="e.g. Bean stitch" maxlength="40"></label>
+  <label class="field"><span>Short name</span><input type="text" id="st-a" data-in="sta" value="${esc(d.a)}" placeholder="e.g. bean" maxlength="14"></label>
+  <div class="set-h sep">Each row <span>how you work it</span></div><div style="padding:0 16px 12px"><textarea id="st-r" data-in="str" placeholder="Ch 1, *sc in next st, ch 1*; rep across. Turn.">${esc(d.row)}</textarea></div>
+  <div class="set-h sep">Height <span>how tall a row looks</span></div><div style="padding:0 16px 12px"><div class="seg">${Object.keys(HEIGHTS).map(k=>`<button class="${d.hk===k?'on':''}" data-a="stH" data-v="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div></div>
+  <div class="set-h">Texture <span>how it looks in the preview</span></div><div style="padding:0 16px 16px"><div class="seg">${Object.keys(TEXTURES).map(k=>`<button class="${d.tex===k?'on':''}" data-a="stT" data-v="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div></div></div>
+  <div class="btns">${d.id?`<button class="btn danger" data-a="stDelete">${cf('stdel')?'Tap again to delete':'Delete'}</button>`:''}<button class="btn pri" data-a="stSave">${I.check}Save stitch</button></div>`;
+}
+/* projects */
+function shProjects(){
+  return shTop('Your blankets','Each blanket keeps its own sections, border and yarn.')+
+  `<div class="card">${S.projects.map(p=>{const r=p.hist.reduce((a,s)=>a+s.rows,0);return `<button class="row" style="width:100%;padding:14px 16px;border-top:1px solid var(--line)" data-a="switch" data-v="${p.id}"><span class="strip sm3" style="width:54px;flex:none">${(palById(p.pal)||TEN[0]).c.slice(0,6).map(c=>`<span style="background:${c}"></span>`).join('')}</span><span class="grow"><b>${esc(p.name)}</b><div class="xs muted">${p.hist.length} sections · ${r} rows</div></span>${p.id===S.active?'<span class="badge">Open</span>':''}</button>`;}).join('')}</div>
+  <div class="btns"><button class="btn pri" data-a="newProject">${I.plus}New blanket</button></div>`;
+}
+/* settings */
+function shSettings(){
+  const p=P(),r=S.rules,t=UI.setTab;
+  const tabs=[['look','Look'],['rolling','Rolling'],['blanket','Blanket'],['backup','Save & backup']];
+  let h=shTop('Settings')+`<div class="seg" style="margin-bottom:12px">${tabs.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="setTab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if(t==='look'){
+    h+=`<div class="card"><div class="set-h">Theme</div><div style="padding:0 16px 16px"><div class="seg">${['system','light','dark'].map(k=>`<button class="${S.theme===k?'on':''}" data-a="theme" data-v="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div></div>
+    <div class="set-h sep">Accent colour</div><div class="sw-accent">${Object.entries(ACCENTS).map(([k,c])=>`<button class="${S.accent===k?'on':''}" data-a="accent" data-v="${k}" style="--c:${c}" aria-label="${k}"></button>`).join('')}</div></div>`;
+  }
+  if(t==='rolling'){
+    const lo=Math.min(r.minR,r.maxR),hi=Math.max(r.minR,r.maxR);
+    h+=`<div class="card"><div class="set-h">Rows per section <span>${lo} to ${hi}</span></div>
+    <div class="flow" style="padding:0 16px 10px">${[[1,4,'Busy'],[2,10,'Classic'],[5,15,'Chunky']].map(([a,b,n])=>`<button class="chip${lo===a&&hi===b?' on':''}" data-a="preset" data-v="${a}-${b}">${n} ${a}–${b}</button>`).join('')}</div>
+    <div class="row" style="padding:0 16px 14px"><div class="stepper"><span>Fewest</span><button data-a="step" data-v="minR:-1">−</button><b>${r.minR}</b><button data-a="step" data-v="minR:1">+</button></div><div class="stepper"><span>Most</span><button data-a="step" data-v="maxR:-1">−</button><b>${r.maxR}</b><button data-a="step" data-v="maxR:1">+</button></div></div>
+    <button class="toggle sep${r.rare?' on':''}" data-a="tg" data-v="rare">Make longer sections rarer<span class="sw"></span></button></div>
+    <div class="card"><button class="toggle${r.noRepeat?' on':''}" data-a="tg" data-v="noRepeat">Don't repeat the last colour or stitch<span class="sw"></span></button>
+    <button class="toggle sep${r.autoRoll?' on':''}" data-a="tg" data-v="autoRoll">Roll the next section straight after "Crocheted it"<span class="sw"></span></button></div>
+    <div class="card"><div class="set-h">Stitches in the mix <span>tap to leave one out</span></div><div class="flow" style="padding:0 16px 16px">${stitches().map(s=>`<button class="chip soft${r.off.includes(s.id)?'':' on'}" data-a="mix" data-v="${s.id}">${esc(s.n)}</button>`).join('')}</div></div>`;
+  }
+  if(t==='blanket'){
+    h+=`<div class="card"><label class="field" style="padding-top:14px"><span>Blanket name</span><input type="text" id="set-name" data-in="pname2" value="${esc(p.name)}" maxlength="40"></label>
+    <label class="field"><span>Total rows you're aiming for</span><input type="number" id="set-goal" inputmode="numeric" min="0" placeholder="e.g. 120" value="${p.goal||''}" data-set="goal"></label></div>
+    <div class="card"><div class="set-h">Yarn estimate</div>
+    <label class="field"><span>Stitches across your blanket</span><input type="number" id="set-sts" inputmode="numeric" min="0" placeholder="e.g. 120" value="${p.yarn.sts||''}" data-set="sts"></label>
+    <label class="field"><span>Yarn weight</span><select id="set-w" data-set="w">${Object.entries(YARN_NAMES).map(([k,v])=>`<option value="${k}"${p.yarn.w===k?' selected':''}>${v}</option>`).join('')}</select></label>
+    <label class="field" style="padding-bottom:14px"><span>Metres per ball</span><input type="number" id="set-ball" inputmode="numeric" min="0" placeholder="e.g. 200" value="${p.yarn.ball||''}" data-set="ball"></label></div>
+    <div class="card"><div class="btns" style="margin:0;padding:12px 16px"><button class="btn danger" data-a="resetProj">${cf('reset')?'Tap again to clear':'Clear all sections'}</button><button class="btn danger" data-a="delProj">${cf('delproj')?'Tap again to delete':'Delete this blanket'}</button></div></div>`;
+  }
+  if(t==='backup'){
+    let baks=[];try{baks=JSON.parse(localStorage.getItem(BAK)||'[]');}catch(e){}
+    h+=`<div class="card pad"><div class="row"><span class="logo" style="background:${UI.saveState==='fail'?'var(--bad)':'var(--good)'}">${I.cloud}</span><div class="grow"><b>${UI.saveState==='fail'?'This browser is blocking saving':'Autosave is on'}</b><div class="sm muted">${UI.saveState==='fail'?'Copy a backup code so you do not lose your work.':'Every change saves to this device within a moment'+(savedAt?'. Last saved '+fmtTime(savedAt)+'.':'.')}</div></div></div><div class="btns"><button class="btn pri" data-a="saveNow">Save now</button></div></div>
+    <div class="card pad"><b>Back up</b><div class="sm muted" style="margin:2px 0 10px">Keep a copy somewhere safe, or move your blankets to another device.</div><div class="btns" style="margin:0">${window.claude?'':'<button class="btn" data-a="dl">Download file</button>'}<button class="btn" data-a="copyCode">Copy backup code</button></div>${UI.showCode?`<textarea class="code" id="codeOut" readonly data-a="selAll" style="margin-top:10px">${esc(backupCode())}</textarea><div class="xs muted">If it didn't copy, press and hold the code to select it.</div>`:''}</div>
+    <div class="card pad"><b>Restore</b><div class="sm muted" style="margin:2px 0 10px">Replaces everything here with the backup. Codes from the first Hook &amp; Hue also work.</div><textarea class="code" id="restoreIn" placeholder="Paste a backup code here"></textarea><div class="btns"><button class="btn" data-a="restore">${cf('restore')?'Tap again to replace everything':'Restore from code'}</button><label class="btn" for="fileIn" style="cursor:pointer">Choose file<input type="file" id="fileIn" accept=".json,.txt,application/json,text/plain" hidden></label></div></div>
+    ${baks.length?`<div class="card"><div class="set-h">Earlier saves <span>kept automatically</span></div>${baks.map((b,i)=>`<button class="row" style="width:100%;padding:12px 16px;border-top:1px solid var(--line)" data-a="bak" data-v="${i}"><span class="grow">${new Date(b.t).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span><span class="link" style="padding:0">${cf('bak'+i)?'Tap again to restore':'Restore'}</span></button>`).join('')}</div>`:''}`;
+  }
+  return h;
+}
+
+/* ---------- backup ---------- */
+function backupCode(){return 'HOOKHUE2.'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));}
+function importData(code){
+  code=(code||'').trim().replace(/\s+/g,'');
+  if(code.startsWith('HOOKHUE2.'))return normalize(JSON.parse(decodeURIComponent(escape(atob(code.slice(9))))));
+  if(code.startsWith('{'))return normalize(JSON.parse(code));
+  if(code.startsWith('HOOKHUE1.')){ // original app
+    const d=JSON.parse(decodeURIComponent(escape(atob(code.slice(9))))),c=d.chaos||{};
+    const pr=Object.assign(newProject('My chaos blanket'),{pal:c.pal||'x0',cur:c.cur?Object.assign({},c.cur,{hex:c.cur.hex||null}):null,hist:c.hist||[],border:c.border||[],outOf:c.outOf||[],goal:c.goal||0,yarn:c.yarn});
+    const fixHex=s=>{if(!s.hex){const p=[...ALL,...(c.custom||[])].find(x=>x.id===s.pal);s.hex=p&&p.c[s.ci]||'#999999';}return s;};
+    pr.hist.forEach(fixHex);if(pr.cur)fixHex(pr.cur);
+    return normalize({projects:[pr],active:pr.id,customPals:c.custom||[],favs:d.saved||[],seen:true,rules:{noRepeat:c.noRepeat!==false,minR:c.minR||2,maxR:c.maxR||10,rare:!!c.rare,off:c.off||[]}});
+  }
+  throw new Error('bad');
+}
+function adopt(ns,msg){S=ns;UI.confirm=null;UI.showCode=false;writeNow();render();redrawSheet();toast(msg);}
+
+/* ---------- actions ---------- */
+const act={
+  tab:v=>{location.hash=v;},
+  acc:(v,el)=>{const c=el.closest('[data-k]');c.classList.toggle('open');const k=c.dataset.k;c.classList.contains('open')?UI.open.add(k):UI.open.delete(k);},
+  learn:v=>{UI.learn=v;render();},
+  seen:()=>{S.seen=true;commit();},
+  saveNow:()=>{writeNow();redrawSheet();toast(UI.saveState==='fail'?'Could not save here. Copy a backup code':'Saved');},
+  close:()=>closeSheet(),
+  copy:v=>copyText(v,'Copied '+v),
+  /* rolling */
+  rollAll:()=>rollAll(),
+  reroll:v=>rollOne(v),
+  lock:v=>{const c=P().cur;if(!c)return;c.lock=c.lock||{};c.lock[v]=!c.lock[v];commit();},
+  rowPlus:()=>{const c=P().cur;if(c&&(c.done||0)<c.rows){c.done=(c.done||0)+1;commit();if(c.done===c.rows)toast('Section finished');}},
+  rowMinus:()=>{const c=P().cur;if(c&&c.done>0){c.done--;commit();}},
+  done:()=>{const p=P(),c=p.cur;if(!c)return;p.hist.push({pal:c.pal,ci:c.ci,hex:c.hex,st:c.st,rows:c.rows,t:Date.now()});p.cur=null;toast('Section '+p.hist.length+' added');if(S.rules.autoRoll)rollAll();else commit();},
+  undo:()=>{if(P().hist.length){P().hist.pop();commit();toast('Last section removed');}},
+  preset:v=>{const [a,b]=v.split('-').map(Number);S.rules.minR=a;S.rules.maxR=b;commit();redrawSheet();},
+  step:v=>{const [k,d]=v.split(':'),r=S.rules;r[k]=clamp(r[k]+(+d),1,30);if(r.minR>r.maxR){if(k==='minR')r.maxR=r.minR;else r.minR=r.maxR;}commit();redrawSheet();},
+  tg:v=>{S.rules[v]=!S.rules[v];commit();redrawSheet();},
+  mix:v=>{const o=S.rules.off;if(o.includes(v))S.rules.off=o.filter(x=>x!==v);else if(stitches().length-o.length>1)o.push(v);else toast('Keep at least one stitch');commit();redrawSheet();},
+  stock:v=>{const p=P(),cols=curPal().c;if(p.outOf.includes(v))p.outOf=p.outOf.filter(x=>x!==v);else if(cols.filter(c=>!p.outOf.includes(c)).length>1)p.outOf.push(v);else toast('Keep at least one colour in stock');commit();},
+  restock:()=>{P().outOf=[];commit();toast('All colours back in stock');},
+  /* sections */
+  addSec:()=>{const pal=curPal();closeSheet();openSheet({t:'sec',d:{i:null,pal:pal.id,hex:pal.c[0],st:stPool()[0].id,rows:4}});},
+  editSec:v=>{const s=P().hist[+v];openSheet({t:'sec',d:{i:+v,pal:s.pal,hex:s.hex,st:s.st,rows:s.rows}});},
+  secCol:v=>{UI.sheet.d.hex=v;redrawSheet();},
+  secRows:v=>{const d=UI.sheet.d;d.rows=clamp(d.rows+(+v),1,40);redrawSheet();},
+  secSave:()=>{const d=UI.sheet.d,p=P(),pal=palById(d.pal)||curPal(),rec={pal:pal.id,ci:pal.c.indexOf(d.hex),hex:d.hex,st:d.st,rows:d.rows};
+    if(d.i==null){p.hist.push(Object.assign(rec,{t:Date.now()}));toast('Section '+p.hist.length+' added');commit();d.i=null;redrawSheet();}
+    else{Object.assign(p.hist[d.i],rec);commit();closeSheet();toast('Section updated');}},
+  secDel:()=>{if(!askTwice('secdel','Tap again to remove this section'))return;P().hist.splice(UI.sheet.d.i,1);commit();closeSheet();toast('Section removed');},
+  /* borders */
+  bRollAll:()=>rollBorder(),bClear:()=>{P().border=[];commit();},
+  bReroll:v=>rerollLayer(+v),bTick:v=>{const l=P().border[+v];l.done=!l.done;commit();},bOpen:v=>{const l=P().border[+v];l.open=!l.open;commit();},
+  bFilter:v=>{UI.bf=v;render();},
+  bSurprise:()=>{const pool=keep(BORDERS.filter(b=>UI.bf==='all'||b.level===UI.bf),b=>b.id!==UI.bPick);UI.bPick=pick(pool).id;UI.open.add('b'+UI.bPick);render();const c=document.querySelector(`[data-k="b${UI.bPick}"]`);if(c)setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'center'}),50);},
+  /* palettes */
+  pfSize:v=>{UI.pf.size=v;render();},pfMood:v=>{UI.pf.mood=v;render();},
+  palOpen:v=>{const p=palById(v);openSheet({t:'pal',d:{id:v,order:p.c.map((_,i)=>i)}});},
+  shuffle:()=>{const o=UI.sheet.d.order;for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]];}redrawSheet();},
+  fav:v=>{S.favs.includes(v)?S.favs=S.favs.filter(x=>x!==v):S.favs.push(v);commit();redrawSheet();},
+  usePal:v=>{const p=P();p.pal=v;if(p.cur&&!(p.cur.lock&&p.cur.lock.c)&&!p.cur.done){const i=rollColour();p.cur.ci=i;p.cur.pal=v;p.cur.hex=curPal().c[i];}commit();closeSheet();toast('Using '+curPal().n);},
+  newPal:()=>openSheet({t:'palEdit',d:{id:null,n:'',c:['#C8693B','#E3A857','#EBD9B4','#5B6B47'],cn:[]}}),
+  editPal:v=>{const p=palById(v);openSheet({t:'palEdit',d:{id:v,n:p.n,c:[...p.c],cn:[...(p.cn||[])]}});},
+  copyPal:v=>{const p=palById(v);openSheet({t:'palEdit',d:{id:null,n:p.n+' (mine)',c:[...p.c],cn:[]}});},
+  peAdd:()=>{const e=UI.sheet.d;if(e.c.length<20){e.c.push('#DDD3C7');redrawSheet();}},
+  peDel:v=>{const e=UI.sheet.d;if(e.c.length>2){e.c.splice(+v,1);e.cn.splice(+v,1);redrawSheet();}},
+  peFrom:()=>{const e=UI.sheet.d,p=curPal();e.c=[...p.c];e.cn=[...(p.cn||[])];redrawSheet();},
+  peSave:()=>{const e=UI.sheet.d,c=e.c.map(x=>x.toUpperCase()),cn=c.map((_,i)=>(e.cn[i]||'').trim());
+    const has=cn.some(Boolean);
+    if(e.id){const p=S.customPals.find(x=>x.id===e.id);p.n=e.n.trim()||p.n;p.c=c;p.cn=has?cn:undefined;}
+    else{const id='c'+uid();S.customPals.push({id,n:e.n.trim()||'My yarn',m:['mine'],c,cn:has?cn:undefined});P().pal=id;}
+    commit();closeSheet();toast('Palette saved and in use');},
+  peDelete:()=>{const e=UI.sheet.d;if(!askTwice('pedel','Tap again to delete this palette'))return;
+    S.customPals=S.customPals.filter(p=>p.id!==e.id);S.favs=S.favs.filter(x=>x!==e.id);S.projects.forEach(p=>{if(p.pal===e.id)p.pal='x0';});commit();closeSheet();toast('Palette deleted');},
+  /* stitches */
+  newStitch:()=>openSheet({t:'stitch',d:{id:null,n:'',a:'',row:'',hk:'medium',tex:'smooth'}}),
+  editStitch:v=>{const s=S.customStitches.find(x=>x.id===v);openSheet({t:'stitch',d:{id:v,n:s.n,a:s.a,row:s.row,hk:s.hk||'medium',tex:s.tex||'smooth'}});},
+  stH:v=>{UI.sheet.d.hk=v;redrawSheet();},stT:v=>{UI.sheet.d.tex=v;redrawSheet();},
+  stSave:()=>{const d=UI.sheet.d;if(!d.n.trim()){toast('Give the stitch a name');return;}
+    const rec={n:d.n.trim(),a:d.a.trim()||d.n.trim().slice(0,8),row:d.row.trim()||'Work across the row as your pattern says. Turn.',hk:d.hk,h:HEIGHTS[d.hk],tex:d.tex,t:TEXTURES[d.tex],custom:true};
+    if(d.id)Object.assign(S.customStitches.find(x=>x.id===d.id),rec);else S.customStitches.push(Object.assign({id:'u'+uid()},rec));
+    commit();closeSheet();toast('Stitch saved');},
+  stDelete:()=>{const d=UI.sheet.d;if(!askTwice('stdel','Tap again to delete this stitch'))return;
+    S.customStitches=S.customStitches.filter(s=>s.id!==d.id);S.rules.off=S.rules.off.filter(x=>x!==d.id);commit();closeSheet();toast('Stitch deleted');},
+  /* settings & projects */
+  openSettings:v=>{UI.setTab=v||UI.setTab;openSheet({t:'settings'});},
+  setTab:v=>{UI.setTab=v;UI.confirm=null;redrawSheet();},
+  theme:v=>{S.theme=v;commit();redrawSheet();},accent:v=>{S.accent=v;commit();redrawSheet();},
+  projects:()=>openSheet({t:'projects'}),
+  switch:v=>{S.active=v;commit();closeSheet();},
+  newProject:()=>{const n=newProject('Blanket '+(S.projects.length+1));n.pal=P().pal;S.projects.push(n);S.active=n.id;commit();closeSheet();UI.setTab='blanket';toast('New blanket started. Name it in Settings.');},
+  resetProj:()=>{if(!askTwice('reset','Tap again to clear every section'))return;const p=P();p.hist=[];p.cur=null;p.border=[];commit();redrawSheet();toast('Blanket cleared');},
+  delProj:()=>{if(!askTwice('delproj','Tap again to delete this blanket'))return;
+    S.projects=S.projects.filter(p=>p.id!==S.active);S.active=null;S=normalize(S);commit();redrawSheet();toast('Blanket deleted');},
+  /* backup */
+  copyCode:()=>{UI.showCode=true;redrawSheet();copyText(backupCode(),'Backup code copied');},
+  selAll:(v,el)=>el.select(),
+  dl:()=>{try{const b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='hook-and-hue-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();toast('Backup file downloading');}catch(e){toast('Downloads are blocked here. Copy the code instead.');}},
+  restore:()=>{const v=($('#restoreIn')||{}).value||'';if(!v.trim()){toast('Paste a backup code first');return;}
+    if(!askTwice('restore','Tap again to replace everything'))return;
+    try{adopt(importData(v),'Restored');}catch(e){UI.confirm=null;redrawSheet();toast("That code doesn't look right");}},
+  bak:v=>{if(!askTwice('bak'+v,'Tap again to restore this save'))return;try{const b=JSON.parse(localStorage.getItem(BAK))[+v];adopt(normalize(JSON.parse(b.d)),'Earlier save restored');}catch(e){toast('Could not restore that save');}}
+};
+document.addEventListener('click',e=>{
+  if(e.target.id==='scrim'){closeSheet();return;}
+  const el=e.target.closest('[data-a]');if(!el||el.tagName==='LABEL')return;
+  const f=act[el.dataset.a];if(f)f(el.dataset.v,el,e);
+});
+/* typing in editors updates the model without redrawing (keeps focus) */
+document.addEventListener('input',e=>{
+  const t=e.target,k=t.dataset.in;if(!k||!UI.sheet)return;const d=UI.sheet.d,i=+t.dataset.i;
+  const strip=()=>{const s=$('#peStrip');if(s)s.innerHTML=d.c.map(c=>`<span style="background:${c}"></span>`).join('');};
+  if(k==='pname')d.n=t.value;
+  else if(k==='pcn')d.cn[i]=t.value;
+  else if(k==='pcol'){d.c[i]=t.value.toUpperCase();t.parentElement.querySelector('.hex').value=d.c[i];strip();}
+  else if(k==='phex'){let v=t.value.trim().toUpperCase();if(v&&v[0]!=='#')v='#'+v;
+    if(/^#[0-9A-F]{6}$/.test(v)){d.c[i]=v;t.parentElement.querySelector('input[type=color]').value=v.toLowerCase();strip();t.classList.remove('bad');}else t.classList.toggle('bad',v.length>=7);}
+  else if(k==='stn')d.n=t.value;else if(k==='sta')d.a=t.value;else if(k==='str')d.row=t.value;
+  else if(k==='pname2'){P().name=t.value||'My blanket';dirty();renderHeader();}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.in==='secst'){UI.sheet.d.st=t.value;return;}
+  if(t.id==='fileIn'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{try{adopt(importData(String(fr.result)),'Restored from file');}catch(err){toast("That file doesn't look right");}};fr.readAsText(t.files[0]);return;}
+  const k=t.dataset.set;if(!k)return;const p=P(),n=Math.max(0,parseInt(t.value,10)||0);
+  if(k==='goal')p.goal=n;if(k==='sts')p.yarn.sts=n;if(k==='ball')p.yarn.ball=n;if(k==='w')p.yarn.w=t.value;
+  commit();
+});
+window.addEventListener('hashchange',()=>setTab(location.hash.slice(1)));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();});
+
+/* ---------- home screen / offline ---------- */
+const isStandalone=()=>window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function needsInstallHint(){return !window.claude&&isIOS()&&!isStandalone()&&!S.hintOff&&location.protocol.startsWith('http');}
+act.hintOff=()=>{S.hintOff=true;commit();};
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+if(!window.claude&&'serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  window.addEventListener('load',()=>{try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}});
+}
+
+/* ---------- boot ---------- */
+UI.saveState='saved';
+setTab(location.hash.slice(1)||'make',false);
+
+</script>
+</body></html>
